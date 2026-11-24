@@ -356,6 +356,7 @@
   <section class="tab" id="tab-flu">
     <h2>Flu detail</h2>
     <p class="lead">Influenza type and vaccination status among flu-positive patients reported by Mammoth Hospital.</p>
+    <p class="note mh-note" style="display:none;color:var(--muted);font-size:12.5px;margin:4px 0 10px"></p>
     <div class="toolbar"><label for="seasonSelFlu">Season</label><select id="seasonSelFlu" class="seasonMirror"></select></div>
     <div class="grid g2">
       <div class="panel zoomable" data-chart="cFluAB" data-title="Flu A / B distribution" title="Click to enlarge"><h3>Flu A / B distribution <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cFluAB"></canvas></div></div>
@@ -391,6 +392,7 @@
   <section class="tab hidden-tab" id="tab-mh">
     <h2>Mammoth Hospital</h2>
     <p class="lead">Weekly counts reported by Mammoth Hospital: influenza and RSV cases, and Covid-19 admissions. “All patients” includes visitors; “Mono residents” are local.</p>
+    <p class="note mh-note" style="display:none;color:var(--muted);font-size:12.5px;margin:4px 0 10px"></p>
     <div class="toolbar"><label for="seasonSelMh">Season</label><select id="seasonSelMh" class="seasonMirror"></select></div>
     <div class="grid g3">
       <div class="panel zoomable" data-chart="cMhFlu" data-title="Mammoth Hospital, influenza cases" title="Click to enlarge"><h3>Influenza <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cMhFlu"></canvas></div></div>
@@ -792,7 +794,7 @@ function renderWW(){
   renderSubtypes(vAll);
   const trendMap={'upward':['trend-up-strong','▲','pc-up'],'increasing':['trend-up-strong','▲','pc-up'],'likely upward':['trend-up','▲','pc-up'],'likely increasing':['trend-up','▲','pc-up'],
     'no trend':['trend-none','–',''],'likely downward':['trend-down','▼','pc-down'],'likely decreasing':['trend-down','▼','pc-down'],'downward':['trend-down-strong','▼','pc-down'],'decreasing':['trend-down-strong','▼','pc-down']};
-  const lvlColor={low:'#8DC26F',medium:'#F2C14E',high:'#B03A2E','no detections':'#8DC26F','no detection; detection-only':'#8DC26F','detected; detection-only':'#F2C14E'};
+  const lvlColor={low:'#8DC26F',medium:'#F2C14E',high:'#B03A2E',nd:'#8DC26F','no detections':'#8DC26F','no detection; detection-only':'#8DC26F','detected; detection-only':'#F2C14E'};
   document.querySelector('#ucdTable tbody').innerHTML=T.ucd.length?T.ucd.map(r=>{const tk=String(r.trend??'').trim().toLowerCase(),tm=trendMap[tk];return `<tr><td>${r.pathogen}</td><td>${tm?`<span class="trend-pill ${tm[0]}">${tm[1]} ${r.trend}</span>`:(r.trend??'')}</td><td${tm&&tm[2]?` class="${tm[2]}"`:''}>${r.pc??''}</td><td>${r.level?`<span class="lvl-pill" style="background:${lvlColor[String(r.level).toLowerCase()]||'#7A8B96'};color:${['#F2C14E','#8DC26F'].includes(lvlColor[String(r.level).toLowerCase()])?'#1F2A33':'#fff'}">${r.level}</span>`:''}</td></tr>`}).join(''):'<tr><td colspan="4" style="color:var(--muted)">No UC Davis table entered.</td></tr>';
   document.getElementById('ucdNote').innerHTML=`${T.ucd[0]?.asOf?`As of ${fmtD(T.ucd[0].asOf)}. `:''}Mann-Kendall trend test for consistently increasing or decreasing trends, with statistical significance. Percent change compares the last 14 days with the previous 14; +LL means there was no detection in the previous period to compare against, and ND means too few recent detections to calculate a change. <a href="https://cricelio.shinyapps.io/MONOdashboard/" target="_blank" rel="noopener">Source: UC Davis dashboard</a>`;
 }
@@ -841,7 +843,7 @@ function renderSources(){
   const tr=`<span class="status ok"></span>Entered weekly`;
   document.querySelector('#srcTable tbody').innerHTML=[
     ['CalREDIE case counts (Mono residents)','Overview, Cases by season','Entered weekly by Public Health',tr],
-    ['Mammoth Hospital weekly report','Flu detail, Mammoth Hospital','Entered weekly by Public Health',tr],
+    ['Mammoth Hospital weekly report','Flu detail, Mammoth Hospital','Entered weekly by Public Health',String(T.config['Mammoth Hospital note']||'').trim()?`<span class="status na"></span>Delayed<div class="note">${T.config['Mammoth Hospital note']}</div>`:tr],
     ['CalREDIE electronic lab reports','Test positivity','Entered weekly by Public Health',tr],
     ['<a href="https://www.cdc.gov/wastewater/respiratory-viruses/index.html" target="_blank" rel="noopener">CDC NWSS wastewater viral activity level</a>','Wastewater, Overview','Live: data.cdc.gov atcp-73re (Mono site, CA median, US median)',st('nwss')],
     ['<a href="https://www.cdc.gov/nrevss/php/dashboard/index.html" target="_blank" rel="noopener">CDC NREVSS Covid-19 positivity</a>','Overview','Live: data.cdc.gov gvsb-yw6g (national, HHS Region 9)',st('nrevss_covid')],
@@ -936,7 +938,8 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeZoom(); });
   dlg.addEventListener('click',e=>{ if(e.target===dlg) dlg.close(); });
 })();
 
-function renderAll(){ renderHeader(); renderOverview(); renderSeasons(); renderFlu(); renderFluVax(); renderMH(); renderTesting(); renderWW(); renderCvW(); renderSources(); }
+function renderMhNote(){ const t=String(T.config['Mammoth Hospital note']||'').trim(); document.querySelectorAll('.mh-note').forEach(e=>{e.textContent=t; e.style.display=t?'':'none';}); }
+function renderAll(){ renderHeader(); renderMhNote(); renderOverview(); renderSeasons(); renderFlu(); renderFluVax(); renderMH(); renderTesting(); renderWW(); renderCvW(); renderSources(); }
 
 /* ============ load flow ============ */
 async function useTracker(buf){
