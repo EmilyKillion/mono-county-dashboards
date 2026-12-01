@@ -79,6 +79,7 @@
   th{background:#EEF3F6;font-weight:600;color:var(--navy)}
   td.num,th.num{text-align:right}
   .lvl-pill{display:inline-block;padding:2px 9px;border-radius:3px;font-size:12.5px;font-weight:600;color:#fff}
+  .lvl-pill.prelim{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.22) 0 4px,transparent 4px 8px)}
   .trend-pill{display:inline-block;padding:2px 9px;border-radius:3px;font-size:12.5px;font-weight:600;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .trend-up-strong{background:#F6D3D0;color:#8E1F16} .trend-up{background:#FBE7E5;color:#B03A2E}
   .trend-none{background:#EEF2F4;color:#5E6E78}
@@ -272,7 +273,7 @@
       <div class="panel" style="grid-column:1/-1">
         <h3>Where Mono stands this week</h3>
         <table id="standTable"><thead><tr><th>Indicator</th><th>Mono</th><th>California</th><th>United States</th></tr></thead><tbody></tbody></table>
-        <p class="note">Wastewater viral activity level (WVAL) from CDC NWSS; positivity from Mono ELRs, CDPH, and CDC NREVSS. The tag next to Mono positivity compares it with California: higher (red), lower (green), or similar (gray; within 3 percentage points or 20%). Mono is based on a small number of tests each week. Blank cells: not available for this week.</p>
+        <p class="note">Wastewater viral activity level (WVAL) from CDC NWSS (* = preliminary Mono level estimated from a newer local sample than CDC has posted, using CDC's method and cutoffs); positivity from Mono ELRs, CDPH, and CDC NREVSS. The tag next to Mono positivity compares it with California: higher (red), lower (green), or similar (gray; within 3 percentage points or 20%). Mono is based on a small number of tests each week. Blank cells: not available for this week.</p>
       </div>
     </div>
   </section>
@@ -332,7 +333,7 @@
       <div class="panel zoomable" data-chart="cFluSubtype" data-title="Influenza A subtypes in wastewater (H1, H3, H5)" title="Click to enlarge"><h3>Influenza A subtypes: H1 vs H3 vs H5 <span class="zoomhint">⤢ enlarge</span></h3><div class="seg no-print" id="subtypeMode" style="margin:0 0 8px"><button data-m="share" class="on">Share of subtype signal</button><button data-m="conc">Concentration</button></div><div class="chart"><canvas id="cFluSubtype"></canvas></div><p class="note" id="subtypeNote"></p></div>
       <div class="panel zoomable" data-chart="cVerilyMeasles" data-title="Verily, measles" title="Click to enlarge"><h3>Verily, measles <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cVerilyMeasles"></canvas></div><p class="note" id="measlesNote">Measles (wild type) in wastewater, ratio to PMMoV × 1,000,000. 0 = not detected; breaks are weeks without sampling.</p></div>
       <div class="panel" style="grid-column:1/-1"><h3>UC Davis Mono wastewater dashboard</h3>
-        <table id="ucdTable"><thead><tr><th>Pathogen</th><th>Trend</th><th>Percent change</th><th>Level</th></tr></thead><tbody></tbody></table>
+        <table id="ucdTable"><thead><tr><th>Pathogen</th><th>Trend</th><th>Percent change</th></tr></thead><tbody></tbody></table>
         <p class="note" id="ucdNote">Mann-Kendall trend test for consistently increasing or decreasing trends, with statistical significance. Percent change compares the last 14 days with the previous 14; +LL means there was no detection in the previous period to compare against, and ND means too few recent detections to calculate a change. <a href="https://cricelio.shinyapps.io/MONOdashboard/" target="_blank" rel="noopener">Source: UC Davis dashboard</a></p>
       </div>
     </div>
@@ -503,7 +504,19 @@ function estWval(series, at){
   const cur=series.find(r=>+r.week===+at); if(!cur||!sd) return null;
   return cur.v>0 ? Math.exp((Math.min(Math.log(Math.max(cur.v,floor)),cap)-base)/sd) : 1;
 }
-function pill(i){ return i==null?'—':`<span class="lvl-pill" style="background:${CFG.wvalColors[i]}">${CFG.wvalLabels[i]}</span>`; }
+function pill(i,prelim){ return i==null?'—':`<span class="lvl-pill${prelim?' prelim':''}" style="background:${CFG.wvalColors[i]}">${CFG.wvalLabels[i]}${prelim?'*':''}</span>`; }
+// Local Verily weekly series for one virus (flu = influenza A, matching CDC's influenza A WVAL)
+function localSeries(v){ const k=v==='flu'?'fluA':v; return [...T.wwHist.map(r=>({week:r.week,v:r[k]})),...T.verily.map(r=>({week:r.week,v:r[k]}))].filter(r=>r.v!=null).sort((a,b)=>a.week-b.week); }
+// One Mono wastewater level, used on every tab: CDC NWSS for any week CDC has posted for the Mono site;
+// a newer local sample week uses the local estimate (same CDC method and cutoffs), flagged preliminary until CDC posts that week.
+function monoLevel(v){
+  const cdc=(live.nwss.mono[v]||[]).slice(-1)[0]; const loc=localSeries(v); const x=loc[loc.length-1];
+  const ev=x?estWval(loc,x.week):null; const xEnd=x?addDays(x.week,5):null;
+  if(ev!=null && (!cdc || xEnd>cdc.week)) return {val:ev,cat:wvalCat(v,ev),weekEnd:xEnd,weekStart:x.week,prelim:true};
+  if(cdc) return {val:cdc.v,cat:wvalCat(v,cdc.v),weekEnd:cdc.week,prelim:false};
+  return null;
+}
+const PRELIM_NOTE='* Preliminary: estimated from Mono\'s newest local sample(s) using CDC\'s WVAL method and cutoffs; replaced by CDC\'s official level once CDC posts that week.';
 function setStatus(k, s, msg){ live.status[k]={s,msg}; }
 
 /* ============ tracker parsing ============ */
@@ -680,19 +693,19 @@ function renderOverview(){
   const wwNoteTxt=String(T.config['Wastewater note']||''); const paused=(/paus/i.test(wwNoteTxt)&&!/resum/i.test(wwNoteTxt))?`<div class="delta up">Local wastewater sampling temporarily paused</div>`:'';
   const wwBox=v=>{
     // Overview tile: color-coded level estimated from local Verily samples (CDC WVAL method and thresholds) and the direction of recent samples. CDC and UC Davis detail is on the Wastewater tab.
-    const loc=[...T.wwHist.map(r=>({week:r.week,v:r[v]})),...T.verily.map(r=>({week:r.week,v:v==='flu'?((r.fluA!=null||r.fluB!=null)?(r.fluA||0)+(r.fluB||0):null):r[v]}))].filter(r=>r.v!=null).sort((a,b)=>a.week-b.week);
-    const x=loc[loc.length-1], px=loc[loc.length-2];
-    const ev = x ? estWval(loc,x.week) : null;
+    const loc=localSeries(v); const x=loc[loc.length-1], px=loc[loc.length-2];
+    const ml=monoLevel(v);
     let label, color, src;
-    if(ev!=null){ const c=wvalCat(v,ev); label=CFG.wvalLabels[c]; color=CFG.wvalColors[c]; src=`Estimated from local samples, week of ${fmtD(x.week)}`; }
+    if(ml){ label=CFG.wvalLabels[ml.cat]+(ml.prelim?'*':''); color=CFG.wvalColors[ml.cat]; src=ml.prelim?`Preliminary, local sample(s) week of ${fmtD(ml.weekStart)}`:`CDC NWSS, week ending ${fmtD(ml.weekEnd)}`; }
     else { label='Not available'; color='#7A8B96'; src='No local samples'; }
+    const ev=ml;
     const lines=[];
     if(x){ let dir;
       if(!(x.v>0)) dir='<span>not detected</span>';
       else if(!px||!(px.v>0)) dir='<span class="up">▲ newly detected</span>';
       else { const r=x.v/px.v; dir=r>=1.25?'<span class="up">▲ rising</span>':r<=0.8?'<span class="down">▼ falling</span>':'<span>steady</span>'; }
       lines.push(`Local samples: ${dir}${ev!=null?(x.v>0?' vs prior week':''):` (week of ${fmtD(x.week)})`}`); }
-    return `<div class="kpi wwk" style="--lv:${color};--lvt:${['#F2C14E','#8DC26F'].includes(color)?'#1F2A33':'#fff'}" title="Level estimated from Mono's Verily samples using CDC's WVAL method and category thresholds. See the Wastewater tab for CDC and UC Davis data."><div class="lab">Wastewater level</div><div class="val sm"><span class="wwlvl">${label}</span></div><div class="delta">${src}</div>${lines.map(l=>`<div class="delta">${l}</div>`).join('')}${paused}</div>`; };
+    return `<div class="kpi wwk" style="--lv:${color};--lvt:${['#F2C14E','#8DC26F'].includes(color)?'#1F2A33':'#fff'}" title="CDC NWSS wastewater viral activity level for the Mono site. When a newer local sample is available than CDC has posted, the level is a preliminary estimate (*) using CDC's method and cutoffs."><div class="lab">Wastewater level</div><div class="val sm"><span class="wwlvl">${label}</span></div><div class="delta">${src}</div>${lines.map(l=>`<div class="delta">${l}</div>`).join('')}${paused}</div>`; };
   const virusRow=(cls,name,vk,ek,wk)=>`<div class="vrow ${cls}"><div class="vname">${name}<small>Mono County</small></div>
     ${box('Cases this week',last?(last[vk]??'—'):'—',last?delta(last[vk],prev?.[vk]):'')}
     ${box('Season to date',tot(vk),`<div class="delta">${n} week${n===1?'':'s'} reported</div>`)}
@@ -706,7 +719,7 @@ function renderOverview(){
   renderHighlights(s);
   // stand table
   const sn=T.stateNat[T.stateNat.length-1]; const tb=document.querySelector('#standTable tbody'); const rowsHtml=[];
-  const wvRow=(v,label)=>{ const mo=live.nwss.mono[v]?.slice(-1)[0], ca=live.nwss.ca[v]?.slice(-1)[0], us=live.nwss.us[v]?.slice(-1)[0]; rowsHtml.push(`<tr><td>Wastewater level, ${label}</td><td>${pill(mo?wvalCat(v,mo.v):null)}</td><td>${pill(ca?wvalCat(v,ca.v):null)}</td><td>${pill(us?wvalCat(v,us.v):null)}</td></tr>`); };
+  const wvRow=(v,label)=>{ const ml=monoLevel(v), ca=live.nwss.ca[v]?.slice(-1)[0], us=live.nwss.us[v]?.slice(-1)[0]; rowsHtml.push(`<tr><td>Wastewater level, ${label}</td><td>${pill(ml?ml.cat:null,ml?.prelim)}</td><td>${pill(ca?wvalCat(v,ca.v):null)}</td><td>${pill(us?wvalCat(v,us.v):null)}</td></tr>`); };
   wvRow('flu','flu A'); wvRow('covid','SARS-CoV-2'); wvRow('rsv','RSV');
   // Mono positivity cell shaded by comparison with California: higher (red), lower (green), similar (gray; within 3 points or 20%)
   const vsCA=(m,ca,ek)=>{ if(m==null) return '—'; if(ca==null) return fmtP(m);
@@ -780,11 +793,11 @@ function renderTesting(){
 function renderWW(){
   document.getElementById('wvalLegend').innerHTML='<span style="color:var(--muted);background:none;padding-left:0">CDC WVAL categories:</span>'+CFG.wvalLabels.map((l,i)=>`<span style="background:${CFG.wvalColors[i]}">${l}</span>`).join('');
   const siteName=T.config['Wastewater site name']||'Mono County site';
-  const one=(id,key,color)=>{ const us=live.nwss.us[key]||[], ca=live.nwss.ca[key]||[], mo=live.nwss.mono[key]||[]; const weeks=[...new Set([...us,...ca,...mo].map(r=>iso(r.week)))].sort(); const g=a=>{const m=new Map(a.map(r=>[iso(r.week),r.v])); return weeks.map(w=>m.get(w)??null);};
+  const one=(id,key,color)=>{ const us=live.nwss.us[key]||[], ca=live.nwss.ca[key]||[], mo=live.nwss.mono[key]||[]; const ml=monoLevel(key); const pre=ml&&ml.prelim?[{week:ml.weekEnd,v:ml.val}]:[]; const weeks=[...new Set([...us,...ca,...mo,...pre].map(r=>iso(r.week)))].sort(); const g=a=>{const m=new Map(a.map(r=>[iso(r.week),r.v])); return weeks.map(w=>m.get(w)??null);};
     const cuts=Object.values(CFG.wval).find(x=>x.key===key).cuts;
-    mk(id,{type:'line',data:{labels:weeks.map(w=>fmtD(toDate(w))),datasets:[lineDs('Mono County site',g(mo),color,{borderWidth:3}),lineDs('California median',g(ca),CFG.color.state,{borderDash:[6,4],pointRadius:0}),lineDs('US median',g(us),CFG.color.us,{pointRadius:0})]},options:{plugins:{bands:{cuts:(us.length||ca.length||mo.length)?cuts:null},emptyMsg:{text:'CDC NWSS data not loaded'}},scales:{y:{beginAtZero:true,title:{display:true,text:'Wastewater viral activity level'}},x:{ticks:{maxTicksLimit:10,maxRotation:0}}}}}); };
+    mk(id,{type:'line',data:{labels:weeks.map(w=>fmtD(toDate(w))),datasets:[lineDs('Mono County site',g(mo),color,{borderWidth:3}),...(pre.length?[lineDs('Mono, preliminary (local sample)',g(pre),color,{showLine:false,pointRadius:6,pointStyle:'triangle',pointBackgroundColor:'#fff',pointBorderWidth:2})]:[]),lineDs('California median',g(ca),CFG.color.state,{borderDash:[6,4],pointRadius:0}),lineDs('US median',g(us),CFG.color.us,{pointRadius:0})]},options:{plugins:{bands:{cuts:(us.length||ca.length||mo.length)?cuts:null},emptyMsg:{text:'CDC NWSS data not loaded'}},scales:{y:{beginAtZero:true,title:{display:true,text:'Wastewater viral activity level'}},x:{ticks:{maxTicksLimit:10,maxRotation:0}}}}}); };
   one('cWwCovid','covid',CFG.color.covid); one('cWwFlu','flu',CFG.color.flu); one('cWwRsv','rsv',CFG.color.rsv);
-  const st=live.status.nwss; document.getElementById('wwNote').textContent= st?.s==='ok'?`Source: CDC NWSS (data.cdc.gov, atcp-73re), site-level WVAL; state and national values are the median of reporting sites. ${st.msg}${monoLagNote()?' '+monoLagNote():''}`:`CDC NWSS live pull unavailable: ${st?.msg||''} Use Refresh live data or check data.cdc.gov.`;
+  const st=live.status.nwss; document.getElementById('wwNote').textContent= st?.s==='ok'?`Source: CDC NWSS (data.cdc.gov, atcp-73re), site-level WVAL; state and national values are the median of reporting sites. ${st.msg}${['flu','covid','rsv'].some(k=>monoLevel(k)?.prelim)?' Open triangles: '+PRELIM_NOTE.replace('* ',''):''}${monoLagNote()?' '+monoLagNote():''}`:`CDC NWSS live pull unavailable: ${st?.msg||''} Use Refresh live data or check data.cdc.gov.`;
   const vmap=new Map(); T.wwHist.forEach(r=>vmap.set(iso(r.week),r)); T.verily.forEach(r=>vmap.set(iso(r.week),Object.assign({},vmap.get(iso(r.week))||{},r)));
   const vk=[...vmap.keys()].sort(); const vAll=[]; if(vk.length){ for(let d=toDate(vk[0]); iso(d)<=vk[vk.length-1]; d=addDays(d,7)) vAll.push(vmap.get(iso(d))||{week:d}); } const v=vAll.slice(-52); // continuous weekly axis so unsampled weeks show as breaks document.getElementById('verilyTitle').textContent=`Verily, ${siteName.replace(/\s*\(Verily\)/i,'')}, last 52 weeks`;
   document.querySelector('#verilyTitle').parentElement.querySelector('.note').textContent=`${T.config['Wastewater note']?T.config['Wastewater note']+' ':''}Ratio of virus to PMMoV × 1,000,000. Breaks in a line are weeks without sampling.`;
@@ -795,8 +808,8 @@ function renderWW(){
   const trendMap={'upward':['trend-up-strong','▲','pc-up'],'increasing':['trend-up-strong','▲','pc-up'],'likely upward':['trend-up','▲','pc-up'],'likely increasing':['trend-up','▲','pc-up'],
     'no trend':['trend-none','–',''],'likely downward':['trend-down','▼','pc-down'],'likely decreasing':['trend-down','▼','pc-down'],'downward':['trend-down-strong','▼','pc-down'],'decreasing':['trend-down-strong','▼','pc-down']};
   const lvlColor={low:'#8DC26F',medium:'#F2C14E',high:'#B03A2E',nd:'#8DC26F','no detections':'#8DC26F','no detection; detection-only':'#8DC26F','detected; detection-only':'#F2C14E'};
-  document.querySelector('#ucdTable tbody').innerHTML=T.ucd.length?T.ucd.map(r=>{const tk=String(r.trend??'').trim().toLowerCase(),tm=trendMap[tk];return `<tr><td>${r.pathogen}</td><td>${tm?`<span class="trend-pill ${tm[0]}">${tm[1]} ${r.trend}</span>`:(r.trend??'')}</td><td${tm&&tm[2]?` class="${tm[2]}"`:''}>${r.pc??''}</td><td>${r.level?`<span class="lvl-pill" style="background:${lvlColor[String(r.level).toLowerCase()]||'#7A8B96'};color:${['#F2C14E','#8DC26F'].includes(lvlColor[String(r.level).toLowerCase()])?'#1F2A33':'#fff'}">${r.level}</span>`:''}</td></tr>`}).join(''):'<tr><td colspan="4" style="color:var(--muted)">No UC Davis table entered.</td></tr>';
-  document.getElementById('ucdNote').innerHTML=`${T.ucd[0]?.asOf?`As of ${fmtD(T.ucd[0].asOf)}. `:''}Mann-Kendall trend test for consistently increasing or decreasing trends, with statistical significance. Percent change compares the last 14 days with the previous 14; +LL means there was no detection in the previous period to compare against, and ND means too few recent detections to calculate a change. <a href="https://cricelio.shinyapps.io/MONOdashboard/" target="_blank" rel="noopener">Source: UC Davis dashboard</a>`;
+  document.querySelector('#ucdTable tbody').innerHTML=T.ucd.length?T.ucd.map(r=>{const tk=String(r.trend??'').trim().toLowerCase(),tm=trendMap[tk];return `<tr><td>${r.pathogen}</td><td>${tm?`<span class="trend-pill ${tm[0]}">${tm[1]} ${r.trend}</span>`:(r.trend??'')}</td><td${tm&&tm[2]?` class="${tm[2]}"`:''}>${r.pc??''}</td></tr>`}).join(''):'<tr><td colspan="3" style="color:var(--muted)">No UC Davis table entered.</td></tr>';
+  document.getElementById('ucdNote').innerHTML=`${T.ucd[0]?.asOf?`As of ${fmtD(T.ucd[0].asOf)}. `:''}Mann-Kendall trend test for consistently increasing or decreasing trends, with statistical significance. Percent change compares the last 14 days with the previous 14; +LL means there was no detection in the previous period to compare against, and ND means too few recent detections to calculate a change. UC Davis levels use a separate scale and are not shown; wastewater levels on this dashboard follow CDC's WVAL categories. <a href="https://cricelio.shinyapps.io/MONOdashboard/" target="_blank" rel="noopener">Source: UC Davis dashboard</a>`;
 }
 
 function renderCvW(){
@@ -823,8 +836,8 @@ function renderCvW(){
 function monoLagNote(){ const last=a=>Object.values(a||{}).flatMap(x=>x||[]).reduce((m,r)=>!m||r.week>m?r.week:m,null); const mo=last(live.nwss.mono), ca=last(live.nwss.ca); return (mo&&ca&&(ca-mo)>=14*864e5)?`No CDC NWSS data for the Mono site after the week ending ${fmtD(mo)} (local sampling gap). Newer Mono samples appear once CDC posts them; California data run through ${fmtD(ca)}.`:''; }
 function renderState(){
   const tb=document.querySelector('#wvalTable tbody'); if(!tb) return; const names={flu:'Influenza A',covid:'SARS-CoV-2',rsv:'RSV'}; let wk=null;
-  tb.innerHTML=['flu','covid','rsv'].map(k=>{ const c=a=>{const x=(live.nwss[a][k]||[]).slice(-1)[0]; if(x&&(!wk||x.week>wk)) wk=x.week; return x?`${x.v.toFixed(1)} ${pill(wvalCat(k,x.v))}`:'—';}; return `<tr><td>${names[k]}</td><td>${c('mono')}</td><td>${c('ca')}</td><td>${c('us')}</td></tr>`; }).join('');
-  document.getElementById('wvalTableNote').textContent= wk?`CDC NWSS, week ending ${fmtD(wk)}. Values are WVALs; state and US are medians across reporting sites.${monoLagNote()?' '+monoLagNote():''}`:'CDC NWSS live data not loaded.';
+  let anyPre=false; tb.innerHTML=['flu','covid','rsv'].map(k=>{ const c=a=>{const x=(live.nwss[a][k]||[]).slice(-1)[0]; if(x&&(!wk||x.week>wk)) wk=x.week; return x?`${x.v.toFixed(1)} ${pill(wvalCat(k,x.v))}`:'—';}; const ml=monoLevel(k); if(ml?.prelim) anyPre=true; const mc=ml?`${ml.val.toFixed(1)} ${pill(ml.cat,ml.prelim)}<div class="note" style="margin:2px 0 0">${ml.prelim?'week of '+fmtD(ml.weekStart):'week ending '+fmtD(ml.weekEnd)}</div>`:'—'; return `<tr><td>${names[k]}</td><td>${mc}</td><td>${c('ca')}</td><td>${c('us')}</td></tr>`; }).join('');
+  document.getElementById('wvalTableNote').textContent= wk?`CDC NWSS, week ending ${fmtD(wk)}. Values are WVALs; state and US are medians across reporting sites.${anyPre?' '+PRELIM_NOTE:''}`:'CDC NWSS live data not loaded.';
   const e=T.elr[T.elr.length-1], sn=T.stateNat[T.stateNat.length-1];
   const nr=(k)=>{const l=live.nrevss[k]; return l?{us:l.us.slice(-1)[0],r9:l.r9.slice(-1)[0]}:{}; };
   const c=nr('covid'), r=nr('rsv');
