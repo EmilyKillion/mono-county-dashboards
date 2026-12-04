@@ -740,15 +740,14 @@ function renderOverview(){
     if(m){ label=CFG.wvalLabels[m.cat]+(m.prelim?'*':''); color=CFG.wvalColors[m.cat]; src=m.prelim?`Preliminary, local sample(s) week of ${fmtD(m.weekStart)}`:`CDC NWSS, week ending ${fmtD(m.weekEnd)}`; }
     else { label='Not available'; color='#7A8B96'; src='No local samples'; }
     const lines=[];
-    if(vw?.newer) lines.push(`Newer local sample, week of ${fmtD(vw.newer.weekStart)}: ${miniPill(vw.newer.cat,true)}`);
     if(x){ let dir;
       if(!(x.v>0)) dir='<span>not detected</span>';
       else if(!px||!(px.v>0)) dir='<span class="up">▲ newly detected</span>';
       else { const r=x.v/px.v; dir=r>=1.25?'<span class="up">▲ rising</span>':r<=0.8?'<span class="down">▼ falling</span>':'<span>steady</span>'; }
       lines.push(`Local samples: ${dir}${x.v>0&&px&&px.v>0?' vs prior week':''}`); }
-    return `<div class="kpi wwk" style="--lv:${color};--lvt:${['#F2C14E','#8DC26F'].includes(color)?'#1F2A33':'#fff'}" title="CDC NWSS wastewater viral activity level for the Mono site, latest week CDC has posted. A newer local sample, when available, is shown beneath as a preliminary estimate (*) using CDC's method and cutoffs."><div class="lab">Wastewater level</div><div class="val sm"><span class="wwlvl">${label}</span></div><div class="delta">${src}</div>${lines.map(l=>`<div class="delta">${l}</div>`).join('')}${paused}</div>`; };
+    return `<div class="kpi wwk" style="--lv:${color};--lvt:${['#F2C14E','#8DC26F'].includes(color)?'#1F2A33':'#fff'}" title="CDC NWSS wastewater viral activity level for the Mono site, latest week CDC has posted. Before CDC posts any week, a preliminary estimate (*) from local samples is shown, using CDC's method and cutoffs."><div class="lab">Wastewater level</div><div class="val sm"><span class="wwlvl">${label}</span></div><div class="delta">${src}</div>${lines.map(l=>`<div class="delta">${l}</div>`).join('')}${paused}</div>`; };
   // Note when the wastewater signal and the case/test signal point in different directions
-  const mismatch=(vk,ek,wk)=>{ const vw=wwView(wk); if(!vw||!e) return ''; const cur=vw.newer?vw.newer.cat:vw.main.cat, hi=cur??-1, lo=cur??9; // most recent level, CDC or preliminary
+  const mismatch=(vk,ek,wk)=>{ const vw=wwView(wk); if(!vw||!e) return ''; const cur=vw.main.cat, hi=cur??-1, lo=cur??9; // the level shown on the tile
     const p=e[ek], tests=(e[ek+'P']||0)+(e[ek+'N']||0), cases=last?last[vk]:null;
     if(hi>=3 && (p==null||p<0.10) && (cases==null||cases<=2)) return `<div class="vnote"><b>Why wastewater and cases differ:</b> wastewater is elevated while few cases and positive tests are reported. Wastewater picks up infections in people who are never tested, so it can rise before, or without, a rise in reported cases.</div>`;
     if(lo<=1 && p!=null && p>=0.20 && tests>=10) return `<div class="vnote"><b>Why wastewater and tests differ:</b> test positivity is high while wastewater is low. Local positivity is based on a small number of tests each week and can swing widely.</div>`;
