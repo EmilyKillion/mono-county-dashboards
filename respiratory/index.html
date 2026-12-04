@@ -8,6 +8,24 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   .ww-wide{grid-column:1/-1}
+  header{transition:min-height .25s ease}
+  header.compact{min-height:clamp(190px,15vw,280px)}
+  header.compact .hd-title h1{font-size:32px}
+  header.compact nav{margin-top:20px}
+  .bottomline{background:#fff;border:1px solid var(--line);border-left:5px solid #F2B84B;border-radius:6px;padding:12px 16px;margin:0 0 16px;font-size:15.5px;line-height:1.5}
+  .bottomline .bl-lab{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}
+  .clinbox{background:#fff;border:1px solid var(--line);border-left:5px solid var(--teal,#1E6B85);border-radius:6px;padding:12px 16px;margin:0 0 16px}
+  .clinbox h3{margin:0 0 6px} .clinbox h3 small{font-weight:400;color:var(--muted);font-size:12.5px}
+  .clinbox ul{margin:0;padding-left:18px} .clinbox li{margin:4px 0;font-size:14px} .clinbox li a{margin-left:6px;font-size:12.5px}
+  .vrow .vnote{grid-column:2/-1;font-size:12.5px;color:#5B4A1A;background:#FFF6DD;border:1px solid #F2DFA6;border-radius:4px;padding:6px 10px;margin-top:-4px}
+  .mini-pill{display:inline-block;padding:0 7px;border-radius:3px;font-size:11.5px;font-weight:600;line-height:1.6;white-space:nowrap}
+  .vmini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .vmini .sub{border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:zoom-in}
+  .vmini h4{margin:0 0 4px;font-size:13.5px;font-weight:600}
+  .vmini .chart{height:200px}
+  @media screen and (max-width:900px){.vrow .vnote{grid-column:1/-1;margin-top:0}}
+  @media screen and (max-width:1000px){.vmini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .measles-line{font-size:13px;margin:10px 0 0;padding:6px 10px;background:#F4F7F9;border-radius:4px}
   :root{
     --navy:#0F3A52; --navy-2:#13506E; --teal:#1E6B85;
     --ink:#1B2A33; --muted:#5E6E78; --line:#D9E1E6; --bg:#F5F8FA; --panel:#FFFFFF;
@@ -167,8 +185,14 @@
   body.printing table{font-size:11.5px} body.printing th,body.printing td{padding:4px 7px}
   body.printing #tab-sources > .panel:first-of-type, body.printing #tab-sources > .panel:last-of-type, body.printing #tab-sources > .lead{display:none}
   body.printing #wwNote{display:none}
-  body.printing .ww-wide{grid-column:auto}
-  body.printing #tab-ww .grid.g2{grid-template-columns:1fr 1fr 1fr}
+  body.printing .ww-wide{grid-column:1/-1}
+  body.printing .vmini .chart{height:115px} body.printing .vmini h4{font-size:11.5px} body.printing .vmini .sub{padding:4px 6px}
+  body.printing .bottomline{font-size:12.5px;padding:7px 10px;margin-bottom:8px} body.printing .clinbox{padding:7px 10px;margin:0 0 8px} body.printing .clinbox li{font-size:11px;margin:2px 0} body.printing .vrow .vnote{font-size:9.5px;padding:3px 6px}
+  body.printing .clinbox{break-inside:avoid;page-break-inside:avoid}
+  body.printing #tab-ww .grid.g3 .chart{height:125px} body.printing #tab-ww .vmini .chart{height:95px} body.printing #tab-ww #cFluSubtype{max-height:130px} body.printing #tab-ww .ww-full .chart{height:130px} body.printing #ucdTable td, body.printing #ucdTable th{padding:2px 6px} body.printing #ucdNote{display:none}
+  body.printing .measles-line{font-size:10.5px;margin-top:4px;padding:3px 6px}
+  body.printing #tab-ww .grid.g2{grid-template-columns:1fr 1fr}
+  body.printing #tab-ww .ww-full{grid-column:auto!important}
   body.printing #cvwBlock{break-before:page;page-break-before:always} body.printing #cvwBlock .subhead{border-top:0;margin-top:0;padding-top:0;border-left:5px solid var(--navy);padding-left:8px}
   body.printing #cvwBlock .chart{height:130px}
   body.printing #cvwBlock .note{display:none}
@@ -263,7 +287,9 @@
   <section class="tab active" id="tab-overview">
     <h2>Overview</h2>
     <p class="lead" id="ovLead"></p>
+    <div class="bottomline" id="bottomLine" style="display:none"></div>
     <div class="kpis" id="kpis"></div>
+    <div class="clinbox" id="clinBox" style="display:none"></div>
     <div class="grid g2">
       <div class="panel" style="grid-column:1/-1">
         <h3>Reported cases, Mono County residents, current season</h3>
@@ -273,7 +299,7 @@
       <div class="panel" style="grid-column:1/-1">
         <h3>Where Mono stands this week</h3>
         <table id="standTable"><thead><tr><th>Indicator</th><th>Mono</th><th>California</th><th>United States</th></tr></thead><tbody></tbody></table>
-        <p class="note">Wastewater viral activity level (WVAL) from CDC NWSS (* = preliminary Mono level estimated from a newer local sample than CDC has posted, using CDC's method and cutoffs); positivity from Mono ELRs, CDPH, and CDC NREVSS. The tag next to Mono positivity compares it with California: higher (red), lower (green), or similar (gray; within 3 percentage points or 20%). Mono is based on a small number of tests each week. Blank cells: not available for this week.</p>
+        <p class="note">Wastewater viral activity level (WVAL) from CDC NWSS, latest week CDC has posted; "newer sample" (*) is a preliminary Mono level estimated from a local sample CDC has not posted yet, using CDC's method and cutoffs; positivity from Mono ELRs, CDPH, and CDC NREVSS. The tag next to Mono positivity compares it with California: higher (red), lower (green), or similar (gray; within 3 percentage points or 20%). Mono is based on a small number of tests each week. Blank cells: not available for this week.</p>
       </div>
     </div>
   </section>
@@ -281,7 +307,7 @@
   <!-- SEASONS -->
   <section class="tab" id="tab-seasons">
     <h2>Cases by season</h2>
-    <p class="lead">Weekly reported cases among Mono County residents by MMWR week, compared with prior seasons. The dashed line marks the most recent week of the selected season.</p>
+    <p class="lead">Weekly reported cases among Mono County residents. Each chart shows the selected season against the season before it; the shaded band is the range (lowest to highest weekly count) of earlier seasons. The dashed line marks the most recent week. Click a chart to compare any seasons.</p>
     <div class="toolbar"><label for="seasonSel">Season to highlight</label><select id="seasonSel"></select></div>
     <div class="grid g3">
       <div class="panel zoomable" data-virus="flu" title="Click to enlarge"><h3>Influenza <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cSeasonFlu"></canvas></div></div>
@@ -298,7 +324,7 @@
     <div class="grid g2">
       <div class="panel" style="grid-column:1/-1"><h3>Mono County ELR positivity, all viruses</h3><div class="chart"><canvas id="cElrAll"></canvas></div></div>
       <div class="grid g3" style="grid-column:1/-1">
-      <div class="panel zoomable" data-chart="cPosFlu" data-title="Influenza test positivity, Mono vs California" title="Click to enlarge"><h3>Influenza <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cPosFlu"></canvas></div><p class="note">Mono ELRs and CDPH Respiratory Virus Report (Southern California region, entered in State_National). Gaps are weeks without ELRs.</p></div>
+      <div class="panel zoomable" data-chart="cPosFlu" data-title="Influenza test positivity, Mono vs California" title="Click to enlarge"><h3>Influenza <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cPosFlu"></canvas></div><p class="note">Mono ELRs and CDPH Respiratory Virus Report (statewide). Gaps are weeks without ELRs.</p></div>
       <div class="panel zoomable" data-chart="cPosCovid" data-title="Covid-19 test positivity, Mono vs California" title="Click to enlarge"><h3>Covid-19 <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cPosCovid"></canvas></div><p class="note" id="nPosCovid"></p></div>
       <div class="panel zoomable" data-chart="cPosRsv" data-title="RSV test positivity, Mono vs California" title="Click to enlarge"><h3>RSV <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cPosRsv"></canvas></div><p class="note" id="nPosRsv"></p></div>
       </div>
@@ -329,10 +355,17 @@
     </div>
     <p class="note" id="wwNote" style="margin:8px 0 16px"></p>
     <div class="grid g2">
-      <div class="panel zoomable ww-wide" data-chart="cVerily" data-title="Verily wastewater, Mammoth Lakes plant" title="Click to enlarge"><h3 id="verilyTitle">Verily, Mammoth Lakes plant <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cVerily"></canvas></div><p class="note">Ratio of virus to PMMoV × 1,000,000, entered weekly in the tracker from the Verily dashboard.</p></div>
-      <div class="panel zoomable" data-chart="cFluSubtype" data-title="Influenza A subtypes in wastewater (H1, H3, H5)" title="Click to enlarge"><h3>Influenza A subtypes: H1 vs H3 vs H5 <span class="zoomhint">⤢ enlarge</span></h3><div class="seg no-print" id="subtypeMode" style="margin:0 0 8px"><button data-m="share" class="on">Share of subtype signal</button><button data-m="conc">Concentration</button></div><div class="chart"><canvas id="cFluSubtype"></canvas></div><p class="note" id="subtypeNote"></p></div>
-      <div class="panel zoomable" data-chart="cVerilyMeasles" data-title="Verily, measles" title="Click to enlarge"><h3>Verily, measles <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cVerilyMeasles"></canvas></div><p class="note" id="measlesNote">Measles (wild type) in wastewater, ratio to PMMoV × 1,000,000. 0 = not detected; breaks are weeks without sampling.</p></div>
-      <div class="panel" style="grid-column:1/-1"><h3>UC Davis Mono wastewater dashboard</h3>
+      <div class="panel ww-wide"><h3 id="verilyTitle">Verily, Mammoth Lakes plant, last 52 weeks</h3>
+        <div class="vmini">
+          <div class="sub zoomable" data-chart="cVerilyCovid" data-title="Verily wastewater, SARS-CoV-2" title="Click to enlarge"><h4>SARS-CoV-2</h4><div class="chart"><canvas id="cVerilyCovid"></canvas></div></div>
+          <div class="sub zoomable" data-chart="cVerilyFluA" data-title="Verily wastewater, influenza A" title="Click to enlarge"><h4>Influenza A</h4><div class="chart"><canvas id="cVerilyFluA"></canvas></div></div>
+          <div class="sub zoomable" data-chart="cVerilyRsv" data-title="Verily wastewater, RSV" title="Click to enlarge"><h4>RSV</h4><div class="chart"><canvas id="cVerilyRsv"></canvas></div></div>
+          <div class="sub zoomable" data-chart="cVerilyFluB" data-title="Verily wastewater, influenza B" title="Click to enlarge"><h4>Influenza B</h4><div class="chart"><canvas id="cVerilyFluB"></canvas></div></div>
+        </div>
+        <p class="measles-line" id="measlesNote"></p>
+        <p class="note" id="verilyNote">Ratio of virus to PMMoV × 1,000,000. Each chart has its own scale. Breaks in a line are weeks without sampling.</p></div>
+      <div class="panel zoomable ww-full" style="grid-column:1/-1" data-chart="cFluSubtype" data-title="Influenza A subtypes in wastewater (H1, H3, H5)" title="Click to enlarge"><h3>Influenza A subtypes: H1 vs H3 vs H5 <span class="zoomhint">⤢ enlarge</span></h3><div class="seg no-print" id="subtypeMode" style="margin:0 0 8px"><button data-m="share" class="on">Share of subtype signal</button><button data-m="conc">Concentration</button></div><div class="chart"><canvas id="cFluSubtype"></canvas></div><p class="note" id="subtypeNote"></p></div>
+      <div class="panel ww-full" style="grid-column:1/-1"><h3>UC Davis Mono wastewater dashboard</h3>
         <table id="ucdTable"><thead><tr><th>Pathogen</th><th>Trend</th><th>Percent change</th></tr></thead><tbody></tbody></table>
         <p class="note" id="ucdNote">Mann-Kendall trend test for consistently increasing or decreasing trends, with statistical significance. Percent change compares the last 14 days with the previous 14; +LL means there was no detection in the previous period to compare against, and ND means too few recent detections to calculate a change. <a href="https://cricelio.shinyapps.io/MONOdashboard/" target="_blank" rel="noopener">Source: UC Davis dashboard</a></p>
       </div>
@@ -376,11 +409,11 @@
     </div>
     <div class="grid g2" style="margin-bottom:16px">
       <div class="kpi flu"><div class="lab">Residents vaccinated</div><div class="val" id="fvPeople"></div><div class="delta" id="fvPeopleD"></div></div>
-      <div class="kpi flu"><div class="lab">Peak week</div><div class="val" id="fvPeak"></div><div class="delta" id="fvPeakD"></div></div>
+      <div class="kpi flu"><div class="lab">Coverage, residents 65 and older</div><div class="val" id="fvPeak"></div><div class="delta" id="fvPeakD"></div></div>
     </div>
     <div class="grid g2">
       <div class="panel zoomable" data-chart="cFvWeekly" data-title="Residents newly vaccinated by MMWR week" title="Click to enlarge"><h3>Residents newly vaccinated by MMWR week <span class="zoomhint">&#10548; enlarge</span></h3><div class="chart"><canvas id="cFvWeekly"></canvas></div><p class="note">Each resident counted in the week of their first flu vaccine this season. Weeks start Sunday. Weeks before Aug 23 are combined (small counts). Residents first vaccinated on Nov 8 are counted in the week of Nov 1.</p></div>
-      <div class="panel zoomable" data-chart="cFvAge" data-title="Residents vaccinated by age group" title="Click to enlarge"><h3>Residents vaccinated by age group <span class="zoomhint">&#10548; enlarge</span></h3><div class="chart"><canvas id="cFvAge"></canvas></div><p class="note">Age at first dose this season. Counts, not coverage rates.</p></div>
+      <div class="panel zoomable" data-chart="cFvAge" data-title="Flu vaccine coverage by age group" title="Click to enlarge"><h3>Flu vaccine coverage by age group <span class="zoomhint">&#10548; enlarge</span></h3><div class="chart"><canvas id="cFvAge"></canvas></div><p class="note">Share of Mono County residents in each age group with a flu vaccine this season reported to CAIR (age at first dose). Population: U.S. Census Bureau, American Community Survey 2020–2024 5-year estimates, table B01001. Infants under 6 months cannot be vaccinated, so 0–4 coverage is understated.</p></div>
     </div>
     <div class="grid g2" style="margin-top:16px">
       <div class="panel zoomable" data-chart="cFvRace" data-title="Vaccinated residents vs. Mono population, by race/ethnicity" title="Click to enlarge"><h3>Who got vaccinated vs. who lives in Mono County <span class="zoomhint">&#10548; enlarge</span></h3><p class="note" style="margin-top:0">Share of each group among vaccinated residents, next to its share of the county population. A blue bar longer than the gray bar means that group makes up more of the vaccinated than of the county.</p><div class="chart"><canvas id="cFvRace"></canvas></div><table id="fvRaceTable" style="margin-top:12px"><thead><tr><th>Race/ethnicity</th><th class="num">Vaccinated</th><th class="num">Share of vaccinated</th><th class="num">Share of population</th><th class="num">Difference</th></tr></thead><tbody></tbody></table><p class="note" id="fvSexNote"></p><p class="note">Shares leave out residents with unknown race/ethnicity, so both columns add to 100%. Population: U.S. Census Bureau, American Community Survey 2020&ndash;2024 5-year estimates, table B03002 (13,148 residents). All groups except Latino are non-Latino. The Census American Indian or Alaska Native figure includes Native Hawaiian or Pacific Islander.</p></div>
@@ -529,7 +562,7 @@ function parseTracker(buf){
     week: toDate(r['Week (Mon)']), covid:num(r['Covid-19 cases']), flu:num(r['Flu cases']), rsv:num(r['RSV cases']),
     mhCovT:num(r['MH Covid (total)']), mhCovL:num(r['MH Covid (local)']), mhFluT:num(r['MH Flu (total)']), mhFluL:num(r['MH Flu (local)']),
     mhRsvT:num(r['MH RSV (total)']), mhRsvL:num(r['MH RSV (local)']), fluA:num(r['MH Flu A']), fluB:num(r['MH Flu B']),
-    vaxY:num(r["MH Flu vax 'Yes'"]), vaxN:num(r["MH Flu vax 'No'/'Unknown'"])
+    vaxY:num(r["MH Flu vax 'Yes'"]), vaxN:num(r["MH Flu vax 'No'/'Unknown'"]), mhFluAdm:num(r['MH Flu admits (total)'])
   })).filter(r=>r.week && Object.keys(r).some(k=>k!=='week'&&r[k]!=null)).sort((a,b)=>a.week-b.week);
   weekly.forEach(r=>{ const m=mmwr(r.week); r.mmwr=m.week; r.season=seasonOf(r.week); });
   const elr = sh('Weekly_ELR').filter(r=>r['Week (Mon)']).map(r=>{
@@ -654,6 +687,14 @@ function renderHeader(){
 
 const HL_TOPIC_COLORS={'mono county cases':'#1E6B85','test positivity':'#6C5B9E','mammoth hospital':'#B5654A','wastewater':'#3C8D93','california':'#2C3E50','prevention':'#4A7C3A'};
 function hlFormat(t){ return String(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/↑/g,'<span class="hl-up">↑</span>').replace(/↓/g,'<span class="hl-down">↓</span>'); }
+const isClin=h=>/^for clinicians$/i.test(String(h.topic||'').trim());
+// Small-count suppression for hospital admissions: 1-4 shown as "<5"
+const supp=n=>n==null?null:(n>0&&n<5?'<5':String(n));
+// Mono wastewater level view: CDC's latest posted week is the main value; a newer local sample is shown beneath it as preliminary
+function wwView(v){ const cdc=(live.nwss.mono[v]||[]).slice(-1)[0]; const ml=monoLevel(v);
+  if(cdc) return {main:{cat:wvalCat(v,cdc.v),val:cdc.v,prelim:false,weekEnd:cdc.week},newer:(ml&&ml.prelim)?ml:null};
+  return ml?{main:ml,newer:null}:null; }
+const miniPill=(cat,prelim)=>cat==null?'—':`<span class="mini-pill" style="background:${CFG.wvalColors[cat]};color:${[1,2].includes(cat)?'#1F2A33':'#fff'}">${CFG.wvalLabels[cat]}${prelim?'*':''}</span>`;
 let subtypeMode='share'; const LOWSIG=10;
 function renderSubtypes(vAll){
   vAll=vAll||window.__vAll||[]; window.__vAll=vAll;
@@ -670,7 +711,7 @@ function renderSubtypes(vAll){
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('#subtypeMode button'); if(!b) return; e.stopPropagation(); subtypeMode=b.dataset.m; document.querySelectorAll('#subtypeMode button').forEach(x=>x.classList.toggle('on',x===b)); renderSubtypes(); },true);
 function renderHighlights(s){
-  const el=document.getElementById('highlights'); const hls=T.highlights.filter(h=>!h.date||seasonOf(h.date)===s);
+  const el=document.getElementById('highlights'); const hls=T.highlights.filter(h=>(!h.date||seasonOf(h.date)===s)&&!isClin(h));
   if(!hls.length){ el.innerHTML='<p style="color:var(--muted);margin:0">No highlights for this season yet. Add rows to the Highlights sheet.</p>'; return; }
   const groups=new Map(); hls.forEach(h=>{ const k=h.date?iso(h.date):''; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(h); });
   const item=h=>{ const c=HL_TOPIC_COLORS[String(h.topic).trim().toLowerCase()]||'#7A8B96'; return `<div class="hlitem" style="--hlc:${c}"><div class="topic">${h.topic||''}</div><div>${hlFormat(h.text)}${h.link?`<a href="${h.link}" target="_blank" rel="noopener">source</a>`:''}</div></div>`; };
@@ -692,34 +733,45 @@ function renderOverview(){
   const box=(lab,val,sub)=>`<div class="kpi"><div class="lab">${lab}</div><div class="val">${val}</div>${sub||''}</div>`;
   const wwNoteTxt=String(T.config['Wastewater note']||''); const paused=(/paus/i.test(wwNoteTxt)&&!/resum/i.test(wwNoteTxt))?`<div class="delta up">Local wastewater sampling temporarily paused</div>`:'';
   const wwBox=v=>{
-    // Overview tile: color-coded level estimated from local Verily samples (CDC WVAL method and thresholds) and the direction of recent samples. CDC and UC Davis detail is on the Wastewater tab.
+    // Overview tile: CDC NWSS level for the latest week CDC has posted for the Mono site; a newer local sample is shown beneath as a preliminary estimate (CDC method and cutoffs)
     const loc=localSeries(v); const x=loc[loc.length-1], px=loc[loc.length-2];
-    const ml=monoLevel(v);
+    const vw=wwView(v); const m=vw?.main;
     let label, color, src;
-    if(ml){ label=CFG.wvalLabels[ml.cat]+(ml.prelim?'*':''); color=CFG.wvalColors[ml.cat]; src=ml.prelim?`Preliminary, local sample(s) week of ${fmtD(ml.weekStart)}`:`CDC NWSS, week ending ${fmtD(ml.weekEnd)}`; }
+    if(m){ label=CFG.wvalLabels[m.cat]+(m.prelim?'*':''); color=CFG.wvalColors[m.cat]; src=m.prelim?`Preliminary, local sample(s) week of ${fmtD(m.weekStart)}`:`CDC NWSS, week ending ${fmtD(m.weekEnd)}`; }
     else { label='Not available'; color='#7A8B96'; src='No local samples'; }
-    const ev=ml;
     const lines=[];
+    if(vw?.newer) lines.push(`Newer local sample, week of ${fmtD(vw.newer.weekStart)}: ${miniPill(vw.newer.cat,true)}`);
     if(x){ let dir;
       if(!(x.v>0)) dir='<span>not detected</span>';
       else if(!px||!(px.v>0)) dir='<span class="up">▲ newly detected</span>';
       else { const r=x.v/px.v; dir=r>=1.25?'<span class="up">▲ rising</span>':r<=0.8?'<span class="down">▼ falling</span>':'<span>steady</span>'; }
-      lines.push(`Local samples: ${dir}${ev!=null?(x.v>0?' vs prior week':''):` (week of ${fmtD(x.week)})`}`); }
-    return `<div class="kpi wwk" style="--lv:${color};--lvt:${['#F2C14E','#8DC26F'].includes(color)?'#1F2A33':'#fff'}" title="CDC NWSS wastewater viral activity level for the Mono site. When a newer local sample is available than CDC has posted, the level is a preliminary estimate (*) using CDC's method and cutoffs."><div class="lab">Wastewater level</div><div class="val sm"><span class="wwlvl">${label}</span></div><div class="delta">${src}</div>${lines.map(l=>`<div class="delta">${l}</div>`).join('')}${paused}</div>`; };
+      lines.push(`Local samples: ${dir}${x.v>0&&px&&px.v>0?' vs prior week':''}`); }
+    return `<div class="kpi wwk" style="--lv:${color};--lvt:${['#F2C14E','#8DC26F'].includes(color)?'#1F2A33':'#fff'}" title="CDC NWSS wastewater viral activity level for the Mono site, latest week CDC has posted. A newer local sample, when available, is shown beneath as a preliminary estimate (*) using CDC's method and cutoffs."><div class="lab">Wastewater level</div><div class="val sm"><span class="wwlvl">${label}</span></div><div class="delta">${src}</div>${lines.map(l=>`<div class="delta">${l}</div>`).join('')}${paused}</div>`; };
+  // Note when the wastewater signal and the case/test signal point in different directions
+  const mismatch=(vk,ek,wk)=>{ const vw=wwView(wk); if(!vw||!e) return ''; const cur=vw.newer?vw.newer.cat:vw.main.cat, hi=cur??-1, lo=cur??9; // most recent level, CDC or preliminary
+    const p=e[ek], tests=(e[ek+'P']||0)+(e[ek+'N']||0), cases=last?last[vk]:null;
+    if(hi>=3 && (p==null||p<0.10) && (cases==null||cases<=2)) return `<div class="vnote"><b>Why wastewater and cases differ:</b> wastewater is elevated while few cases and positive tests are reported. Wastewater picks up infections in people who are never tested, so it can rise before, or without, a rise in reported cases.</div>`;
+    if(lo<=1 && p!=null && p>=0.20 && tests>=10) return `<div class="vnote"><b>Why wastewater and tests differ:</b> test positivity is high while wastewater is low. Local positivity is based on a small number of tests each week and can swing widely.</div>`;
+    return ''; };
+  const lastAdm=[...seasonRows(s)].reverse().find(r=>r.mhFluAdm!=null);
+  const admLine=vk=>vk!=='flu'?'':`<div class="delta">Mammoth Hospital flu admissions: ${lastAdm?`<b>${supp(lastAdm.mhFluAdm)}</b> (week of ${fmtD(lastAdm.week)})`:'not yet reported'}</div>`;
   const virusRow=(cls,name,vk,ek,wk)=>`<div class="vrow ${cls}"><div class="vname">${name}<small>Mono County</small></div>
-    ${box('Cases this week',last?(last[vk]??'—'):'—',last?delta(last[vk],prev?.[vk]):'')}
+    ${box('Cases this week',last?(last[vk]??'—'):'—',(last?delta(last[vk],prev?.[vk]):'')+admLine(vk))}
     ${box('Season to date',tot(vk),`<div class="delta">${n} week${n===1?'':'s'} reported</div>`)}
     ${box('Mono ELR positivity',e?fmtP(e[ek]):'—',e?`${posDelta(ek)}<div class="delta">${(e[ek+'P']||0)} of ${(e[ek+'P']||0)+(e[ek+'N']||0)} tests, week of ${fmtD(e.week)}</div>`:'')}
-    ${wwBox(wk)}</div>`;
+    ${wwBox(wk)}${mismatch(vk,ek,wk)}</div>`;
   k.innerHTML=`<div class="khead"><span>Virus</span><span>This week</span><span>Season to date</span><span>Local test positivity</span><span>Local wastewater</span></div>`
     +virusRow('flu','Influenza','flu','flu','flu')+virusRow('covid','Covid-19','covid','covid','covid')+virusRow('rsv','RSV','rsv','rsv','rsv');
   document.getElementById('ovLead').textContent=`Weekly summary of respiratory virus activity in Mono County for the ${s} season, with state and national comparisons.`;
+  { const bl=String(T.config['Bottom line']||'').trim(), el=document.getElementById('bottomLine'); el.style.display=bl?'':'none'; el.innerHTML=bl?`<div class="bl-lab">This week in brief</div>${hlFormat(bl)}`:''; }
+  { const cl=T.highlights.filter(isClin); const el=document.getElementById('clinBox'); const d=cl[0]?.date; const cur=cl.filter(h=>+h.date===+d);
+    el.style.display=cur.length?'':'none'; el.innerHTML=cur.length?`<h3>For clinicians <small>· updated ${fmtD(d)}</small></h3><ul>${cur.map(h=>`<li>${hlFormat(h.text)}${h.link?`<a href="${h.link}" target="_blank" rel="noopener">guidance</a>`:''}</li>`).join('')}</ul>`:''; }
   // previous season plus current season on one time axis; dashed line marks the current season's first week
   mk('cCombined',{type:'line',data:{labels:rows.map(r=>fmtD(r.week)),datasets:[lineDs('Influenza',rows.map(r=>r.flu),CFG.color.flu),lineDs('Covid-19',rows.map(r=>r.covid),CFG.color.covid),lineDs('RSV',rows.map(r=>r.rsv),CFG.color.rsv)]},options:{scales:{y:{beginAtZero:true,ticks:{precision:0},title:{display:true,text:'Reported cases'}}}}});
   renderHighlights(s);
   // stand table
   const sn=T.stateNat[T.stateNat.length-1]; const tb=document.querySelector('#standTable tbody'); const rowsHtml=[];
-  const wvRow=(v,label)=>{ const ml=monoLevel(v), ca=live.nwss.ca[v]?.slice(-1)[0], us=live.nwss.us[v]?.slice(-1)[0]; rowsHtml.push(`<tr><td>Wastewater level, ${label}</td><td>${pill(ml?ml.cat:null,ml?.prelim)}</td><td>${pill(ca?wvalCat(v,ca.v):null)}</td><td>${pill(us?wvalCat(v,us.v):null)}</td></tr>`); };
+  const wvRow=(v,label)=>{ const vw=wwView(v), ca=live.nwss.ca[v]?.slice(-1)[0], us=live.nwss.us[v]?.slice(-1)[0]; rowsHtml.push(`<tr><td>Wastewater level, ${label}</td><td>${pill(vw?vw.main.cat:null,vw?.main.prelim)}${vw?.newer?` <span class="note" style="white-space:nowrap">newer sample ${miniPill(vw.newer.cat,true)}</span>`:''}</td><td>${pill(ca?wvalCat(v,ca.v):null)}</td><td>${pill(us?wvalCat(v,us.v):null)}</td></tr>`); };
   wvRow('flu','flu A'); wvRow('covid','SARS-CoV-2'); wvRow('rsv','RSV');
   // Mono positivity cell shaded by comparison with California: higher (red), lower (green), similar (gray; within 3 points or 20%)
   const vsCA=(m,ca,ek)=>{ if(m==null) return '—'; if(ca==null) return fmtP(m);
@@ -736,14 +788,29 @@ function renderOverview(){
 function renderSeasons(){
   const s=currentSeason(); const seasons=[...new Set([...T.weekly.map(r=>r.season),...T.prior.map(r=>r.season)])].sort();
   const fallback=['#6C7A89','#A67C52','#4A8FB5','#B5654A'];
+  const seriesFor=(virus,se)=>{ const arr=new Array(SEASON_WEEKS.length).fill(null);
+    if(T.weekly.some(r=>r.season===se)) T.weekly.filter(r=>r.season===se).forEach(r=>{ arr[seasonIdx(r.mmwr)]=r[virus]; });
+    else T.prior.filter(r=>r.season===se&&r.virus.toLowerCase().startsWith(virus==='covid'?'covid':virus)).forEach(r=>{ arr[seasonIdx(r.week)]=r.cases; });
+    return arr; };
+  // Month labels: approximate week-start date of each MMWR week in the selected season
+  const sy=+s.slice(0,4); const j4=new Date(sy,0,4); const w1=addDays(j4,-j4.getDay()); const wk36=addDays(w1,35*7+1);
+  const wdate=i=>addDays(wk36,7*i);
+  // label the first week of every other month (Sep, Nov, Jan, ...), with a gridline only at labeled weeks
+  const monthTick=(v,i)=>{ const d=wdate(i), p=i>0?wdate(i-1):null; const m=d.getMonth(); return ((!p||p.getMonth()!==m)&&(m-8+12)%2===0)?d.toLocaleDateString('en-US',{month:'short'}):''; };
   const build=(virus,color,id,only,zoom)=>{
-    const ds=[]; let gi=0;
-    seasons.filter(se=>!only||only.has(se)).forEach(se=>{ const arr=new Array(SEASON_WEEKS.length).fill(null);
-      if(T.weekly.some(r=>r.season===se)) T.weekly.filter(r=>r.season===se).forEach(r=>{ arr[seasonIdx(r.mmwr)]=r[virus]; });
-      else T.prior.filter(r=>r.season===se&&r.virus.toLowerCase().startsWith(virus==='covid'?'covid':virus)).forEach(r=>{ arr[seasonIdx(r.week)]=r.cases; });
-      const isCur=se===s; const sc=CFG.seasonColors[se]||fallback[gi++%fallback.length]; ds.push(lineDs(se,arr,sc,{borderWidth:isCur?(zoom?4:3.5):(zoom?2:1.5),pointRadius:isCur?(zoom?3:2.5):(zoom?1.5:0),order:isCur?0:1})); });
-    const lr=latestRow(s); const idx=lr?seasonIdx(lr.mmwr):null;
-    mk(id,{type:'line',data:{labels:SEASON_WEEKS,datasets:ds},options:{plugins:{hereLine:{index:idx,label:'Latest week'},legend:{display:!zoom}},scales:{x:{title:{display:true,text:'MMWR week'}},y:{beginAtZero:true,ticks:{precision:0},title:{display:true,text:'Cases'}}}}});
+    const ds=[]; let gi=0; const lr=latestRow(s); const idx=lr?seasonIdx(lr.mmwr):null;
+    if(zoom){ // enlarged view: any seasons, one line each
+      seasons.filter(se=>!only||only.has(se)).forEach(se=>{ const isCur=se===s; const sc=CFG.seasonColors[se]||fallback[gi++%fallback.length]; ds.push(lineDs(se,seriesFor(virus,se),sc,{borderWidth:isCur?4:2,pointRadius:isCur?3:1.5,order:isCur?0:1})); });
+    } else { // selected season vs prior season, with the range of earlier seasons as a band
+      const i=seasons.indexOf(s), prevS=i>0?seasons[i-1]:null, others=seasons.filter(se=>se!==s&&se!==prevS&&se<s);
+      if(others.length){ const all=others.map(se=>seriesFor(virus,se)); const lo=SEASON_WEEKS.map((_,k)=>{const v=all.map(a=>a[k]).filter(x=>x!=null); return v.length?Math.min(...v):null;}), hi=SEASON_WEEKS.map((_,k)=>{const v=all.map(a=>a[k]).filter(x=>x!=null); return v.length?Math.max(...v):null;});
+        const lab=`Range, ${others[0]}${others.length>1?' to '+others[others.length-1]:''}`;
+        ds.push(lineDs('_lo',lo,'rgba(0,0,0,0)',{pointRadius:0,pointHoverRadius:0,borderWidth:0,tension:.15,order:3}));
+        ds.push(lineDs(lab,hi,'#B8C2CA',{pointRadius:0,pointHoverRadius:0,borderWidth:0,tension:.15,fill:'-1',backgroundColor:'rgba(150,165,177,.28)',order:3})); }
+      if(prevS) ds.push(lineDs(prevS,seriesFor(virus,prevS),CFG.seasonColors[prevS]||'#6C7A89',{borderWidth:2,pointRadius:0,order:1}));
+      ds.push(lineDs(s,seriesFor(virus,s),CFG.seasonColors[s]||color,{borderWidth:3.5,pointRadius:2.5,order:0}));
+    }
+    mk(id,{type:'line',data:{labels:SEASON_WEEKS,datasets:ds},options:{plugins:{hereLine:{index:idx,label:'Latest week'},legend:{display:!zoom,labels:{filter:it=>!String(it.text).startsWith('_')}},tooltip:{filter:it=>!String(it.dataset.label).startsWith('_'),callbacks:{title:it=>it.length?`MMWR week ${SEASON_WEEKS[it[0].dataIndex]} (week of ${fmtD(wdate(it[0].dataIndex))}, ${s})`:''}}},scales:{x:{title:{display:true,text:'Month'},ticks:{autoSkip:false,maxRotation:0,callback:monthTick},grid:{color:c=>monthTick(null,c.index)?'rgba(0,0,0,.08)':'rgba(0,0,0,0)'}},y:{beginAtZero:true,ticks:{precision:0},title:{display:true,text:'Cases'}}}}});
   };
   window.__seasonBuild=build; window.__seasonList=seasons;
   build('flu',CFG.color.flu,'cSeasonFlu'); build('covid',CFG.color.covid,'cSeasonCovid'); build('rsv',CFG.color.rsv,'cSeasonRsv');
@@ -773,19 +840,23 @@ function renderMH(){
 
 function renderTesting(){
   const eAll=T.elr; const lastW=eAll.length?eAll[eAll.length-1].week:null; const cutoff=lastW?addDays(lastW,-364):null; // 12 months by calendar
-  const e=cutoff?eAll.filter(r=>r.week>=cutoff):eAll; const lab=e.map(r=>fmtD(r.week));
+  const eF=cutoff?eAll.filter(r=>r.week>=cutoff):eAll; const byW=new Map(eF.map(r=>[iso(r.week),r]));
+  // continuous weekly axis: weeks without ELRs are blank so gaps keep their true width
+  const e=[]; if(eF.length){ for(let d=eF[0].week; d<=lastW; d=addDays(d,7)) e.push(byW.get(iso(d))||{week:d}); }
+  const lab=e.map(r=>fmtD(r.week));
   document.getElementById('elrWindow').textContent= e.length?`Showing the last 12 months, ${fmtD(e[0].week)} through ${fmtD(addDays(lastW,6))}.`:'';
-  mk('cElrAll',{type:'line',data:{labels:lab,datasets:[lineDs('Covid-19',e.map(r=>r.covid),CFG.color.covid),lineDs('Influenza',e.map(r=>r.flu),CFG.color.flu),lineDs('RSV',e.map(r=>r.rsv),CFG.color.rsv)]},options:{scales:{y:pctAxis,x:{ticks:{maxTicksLimit:20,maxRotation:0}}}}});
-  mk('cElrVol',{type:'bar',data:{labels:lab,datasets:[{label:'Covid tests',data:e.map(r=>(r.covidP||0)+(r.covidN||0)),backgroundColor:CFG.color.covid},{label:'Flu tests',data:e.map(r=>(r.fluP||0)+(r.fluN||0)),backgroundColor:CFG.color.flu},{label:'RSV tests',data:e.map(r=>(r.rsvP||0)+(r.rsvN||0)),backgroundColor:CFG.color.rsv}]},options:{scales:{x:{stacked:false,ticks:{maxTicksLimit:20,maxRotation:0}},y:{beginAtZero:true,title:{display:true,text:'Tests reported'}}}}});
+  mk('cElrAll',{type:'line',data:{labels:lab,datasets:[lineDs('Covid-19',e.map(r=>r.covid??null),CFG.color.covid,{spanGaps:false}),lineDs('Influenza',e.map(r=>r.flu??null),CFG.color.flu,{spanGaps:false}),lineDs('RSV',e.map(r=>r.rsv??null),CFG.color.rsv,{spanGaps:false})]},options:{scales:{y:pctAxis,x:{ticks:{maxTicksLimit:14,maxRotation:0}}}}});
+  mk('cElrVol',{type:'bar',data:{labels:lab,datasets:[{label:'Covid tests',data:e.map(r=>r.covidP==null&&r.covidN==null?null:(r.covidP||0)+(r.covidN||0)),backgroundColor:CFG.color.covid},{label:'Flu tests',data:e.map(r=>r.fluP==null&&r.fluN==null?null:(r.fluP||0)+(r.fluN||0)),backgroundColor:CFG.color.flu},{label:'RSV tests',data:e.map(r=>r.rsvP==null&&r.rsvN==null?null:(r.rsvP||0)+(r.rsvN||0)),backgroundColor:CFG.color.rsv}]},options:{scales:{x:{stacked:false,ticks:{maxTicksLimit:20,maxRotation:0}},y:{beginAtZero:true,title:{display:true,text:'Tests reported'}}}}});
   // align by week for comparisons: use the union of Mono weeks (Mon) and CDC week_end (Sat) mapped to Monday
   const monOf=d=>addDays(d,-((d.getDay()+6)%7));
   const cmp=(id,vMono,caKey,liveKey,color,noteId)=>{
     const map=new Map(); const put=(d,k,v)=>{ const w=iso(monOf(d)); const o=map.get(w)||{}; o[k]=v; map.set(w,o); };
-    e.forEach(r=>put(r.week,'mono',r[vMono])); T.stateNat.forEach(r=>put(r.week,'ca',r[caKey]));
-    const minW=e.length?iso(monOf(e[0].week)):null; const weeks=[...map.keys()].filter(w=>!minW||w>=minW).sort(); const g=k=>weeks.map(w=>map.get(w)[k]??null);
+    e.forEach(r=>put(r.week,'mono',r[vMono]??null)); T.stateNat.forEach(r=>put(r.week,'ca',r[caKey]));
+    const minW=e.length?iso(monOf(e[0].week)):null; const ks=[...map.keys()].filter(w=>!minW||w>=minW).sort();
+    const weeks=[]; if(ks.length){ for(let d=toDate(ks[0]); iso(d)<=ks[ks.length-1]; d=addDays(d,7)) weeks.push(iso(d)); } const g=k=>weeks.map(w=>map.get(w)?.[k]??null);
     const ds=[lineDs('Mono County ELRs',g('mono'),color,{spanGaps:false}),lineDs('California (CDPH)',g('ca'),CFG.color.state,{borderDash:[6,4]})];
     mk(id,{type:'line',data:{labels:weeks.map(w=>fmtD(toDate(w))),datasets:ds},options:{scales:{y:pctAxis,x:{ticks:{maxTicksLimit:14,maxRotation:0}}}}});
-    if(noteId) document.getElementById(noteId).textContent='Mono ELRs and CDPH Respiratory Virus Report (Southern California region, entered in State_National). Gaps are weeks without ELRs.';
+    if(noteId) document.getElementById(noteId).textContent='Mono ELRs and CDPH Respiratory Virus Report (statewide). Gaps are weeks without ELRs.';
   };
   cmp('cPosCovid','covid','caCovid','covid',CFG.color.covid,'nPosCovid'); cmp('cPosRsv','rsv','caRsv','rsv',CFG.color.rsv,'nPosRsv'); cmp('cPosFlu','flu','caFlu',null,CFG.color.flu,null);
 }
@@ -800,10 +871,11 @@ function renderWW(){
   const st=live.status.nwss; document.getElementById('wwNote').textContent= st?.s==='ok'?`Source: CDC NWSS (data.cdc.gov, atcp-73re), site-level WVAL; state and national values are the median of reporting sites. ${st.msg}${['flu','covid','rsv'].some(k=>monoLevel(k)?.prelim)?'. Open triangles: '+PRELIM_NOTE.replace('* ',''):''}${monoLagNote()?' '+monoLagNote():''}`:`CDC NWSS live pull unavailable: ${st?.msg||''} Use Refresh live data or check data.cdc.gov.`;
   const vmap=new Map(); T.wwHist.forEach(r=>vmap.set(iso(r.week),r)); T.verily.forEach(r=>vmap.set(iso(r.week),Object.assign({},vmap.get(iso(r.week))||{},r)));
   const vk=[...vmap.keys()].sort(); const vAll=[]; if(vk.length){ for(let d=toDate(vk[0]); iso(d)<=vk[vk.length-1]; d=addDays(d,7)) vAll.push(vmap.get(iso(d))||{week:d}); } const v=vAll.slice(-52); // continuous weekly axis so unsampled weeks show as breaks document.getElementById('verilyTitle').textContent=`Verily, ${siteName.replace(/\s*\(Verily\)/i,'')}, last 52 weeks`;
-  document.querySelector('#verilyTitle').parentElement.querySelector('.note').textContent=`${T.config['Wastewater note']?T.config['Wastewater note']+' ':''}Ratio of virus to PMMoV × 1,000,000. Breaks in a line are weeks without sampling.`;
-  mk('cVerily',{type:'line',options:{plugins:{emptyMsg:{text:'No Verily values available'}}},data:{labels:v.map(r=>fmtD(r.week)),datasets:[lineDs('SARS-CoV-2',v.map(r=>r.covid),CFG.color.covid),lineDs('Influenza A',v.map(r=>r.fluA),CFG.color.flu),lineDs('Influenza B',v.map(r=>r.fluB),CFG.color.fluB),lineDs('RSV',v.map(r=>r.rsv),CFG.color.rsv),lineDs('Influenza A (H5)',v.map(r=>r.h5),'#5E6E78',{borderDash:[3,3]})].map(d=>Object.assign(d,{spanGaps:false}))},options:{scales:{y:{beginAtZero:true,title:{display:true,text:'Virus : PMMoV × 1M'}},x:{ticks:{maxTicksLimit:12,maxRotation:0}}}}});
-  mk('cVerilyMeasles',{type:'line',data:{labels:v.map(r=>fmtD(r.week)),datasets:[lineDs('Measles',v.map(r=>r.measles),'#C0392B',{spanGaps:false})]},options:{plugins:{legend:{display:false},emptyMsg:{text:'No measles values'}},scales:{y:{beginAtZero:true,suggestedMax:10,title:{display:true,text:'Virus : PMMoV × 1M'}},x:{ticks:{maxTicksLimit:12,maxRotation:0}}}}});
-  { const det=v.filter(r=>r.measles>0); document.getElementById('measlesNote').textContent=`Measles (wild type) in wastewater, ratio to PMMoV × 1,000,000. ${det.length?`Detected in ${det.length} of the last 52 weeks (most recent: week of ${fmtD(det[det.length-1].week)}).`:'Not detected in any sample in the last 52 weeks.'} Breaks are weeks without sampling.`; }
+  document.getElementById('verilyNote').textContent=`${T.config['Wastewater note']?T.config['Wastewater note']+' ':''}Ratio of virus to PMMoV × 1,000,000. Each chart has its own scale. Breaks in a line are weeks without sampling.`;
+  const vChart=(id,k,label,color)=>mk(id,{type:'line',data:{labels:v.map(r=>fmtD(r.week)),datasets:[lineDs(label,v.map(r=>r[k]??null),color,{spanGaps:false,pointRadius:1.5})]},options:{plugins:{legend:{display:false},emptyMsg:{text:'No values'}},scales:{y:{beginAtZero:true,suggestedMax:k==='rsv'||k==='fluB'?5:undefined},x:{ticks:{maxTicksLimit:6,maxRotation:0}}}}});
+  vChart('cVerilyCovid','covid','SARS-CoV-2',CFG.color.covid); vChart('cVerilyFluA','fluA','Influenza A',CFG.color.flu); vChart('cVerilyRsv','rsv','RSV',CFG.color.rsv); vChart('cVerilyFluB','fluB','Influenza B','#4F86C6');
+  { const tested=v.filter(r=>r.measles!=null), det=tested.filter(r=>r.measles>0), lastT=tested[tested.length-1];
+    document.getElementById('measlesNote').innerHTML=`<b>Measles (wild type):</b> ${det.length?`<span style="color:#B03A2E;font-weight:600">detected</span> in ${det.length} of the last 52 weeks (most recent: week of ${fmtD(det[det.length-1].week)}).`:'not detected in any sample in the last 52 weeks.'}${lastT?` Latest sample week of ${fmtD(lastT.week)}.`:''}`; }
   renderSubtypes(vAll);
   // Percent change pill: red for increases, green for decreases, gray within ±10%; ND/NA/Sporadic shown as plain text
   const pcPill=pc=>{ const t=String(pc??'').trim(); if(!t) return ''; const u=t.toUpperCase();
@@ -836,7 +908,7 @@ function renderCvW(){
         y2:{type:useLog?'logarithmic':'linear',position:'right',beginAtZero:!useLog,grid:{drawOnChartArea:false},title:{display:true,text:'Virus : PMMoV × 1M'}}}}}); };
   one('cCvwFlu','cFlu','wFlu',CFG.color.flu,'#153B66'); one('cCvwCovid','cCovid','wCovid',CFG.color.covid,'#3F2357'); one('cCvwRsv','cRsv','wRsv',CFG.color.rsv,'#165140');
   const lastW=[...weeks].reverse().find(w=>map.get(w).wCovid!=null||map.get(w).wFlu!=null||map.get(w).wRsv!=null);
-  document.getElementById('cvwNote').textContent=`${T.config['Wastewater note']?T.config['Wastewater note']+' ':''}${weeks.length} weeks shown; wastewater through week of ${lastW?fmtD(toDate(lastW)):'—'}. Cases: CalREDIE reports by report date, Mono County residents (Covid confirmed + probable; flu and RSV initial reports). Wastewater: Verily samples from the Mammoth Lakes plant.`;
+  document.getElementById('cvwNote').textContent=`${T.config['Wastewater note']?T.config['Wastewater note']+' ':''}${weeks.length} weeks shown. Cases: CalREDIE reports by report date, Mono County residents (Covid confirmed + probable; flu and RSV initial reports). Wastewater: Verily samples from the Mammoth Lakes plant.`;
 }
 
 function monoLagNote(){ const last=a=>Object.values(a||{}).flatMap(x=>x||[]).reduce((m,r)=>!m||r.week>m?r.week:m,null); const mo=last(live.nwss.mono), ca=last(live.nwss.ca); return (mo&&ca&&(ca-mo)>=14*864e5)?`No CDC NWSS data for the Mono site after the week ending ${fmtD(mo)} (local sampling gap). Newer Mono samples appear once CDC posts them; California data run through ${fmtD(ca)}.`:''; }
@@ -895,6 +967,7 @@ const FLUVAX = {
   people:2385, prevPeople:2289,
   weekly:[['Before Aug 23',18],['Aug 23',17],['Aug 30',61],['Sep 6',60],['Sep 13',104],['Sep 20',127],['Sep 27',382],['Oct 4',520],['Oct 11',351],['Oct 18',266],['Oct 25',252],['Nov 1',227]],  // residents by week of first dose this season
   age:[['0–4',139],['5–17',401],['18–49',715],['50–64',427],['65+',703]],
+  agePop:[595,1734,5670,2852,2297], pop:13148,  // ACS 2020-2024 5-year, B01001, Mono County
   racePop:{'White':8538,'Latino':3568,'Multiracial':516,'American Indian or Alaska Native':162,'Asian':243,'Black or African American, or other race':121},
   race:[['White',1392],['Latino',763],['Unknown',73],['Multiracial',76],['American Indian or Alaska Native',30],['Asian',33],['Black or African American, or other race',18]],
   sexPct:{female:56, male:44},
@@ -909,16 +982,16 @@ function renderFluVax(){
   const F=FLUVAX, n=v=>v.toLocaleString('en-US'), pc=(v,t)=>(v/t*100).toFixed(1)+'%';
   const set=(id,t)=>{const e=document.getElementById(id); if(e) e.textContent=t;};
   const dP=F.people-F.prevPeople, sg=v=>v>=0?'+':'';
-  set('fvPeople',n(F.people)); set('fvPeopleD',`${sg(dP)}${n(dP)} (${sg(dP)}${(dP/F.prevPeople*100).toFixed(1)}%) vs ${n(F.prevPeople)} by the same date last season`);
-  const pk=F.weekly.reduce((a,r)=>r[1]>a[1]?r:a); set('fvPeak',n(pk[1])); set('fvPeakD',`residents newly vaccinated, week of ${pk[0]}`);
+  set('fvPeople',n(F.people)); set('fvPeopleD',`${pc(F.people,F.pop)} of residents · ${sg(dP)}${n(dP)} (${sg(dP)}${(dP/F.prevPeople*100).toFixed(1)}%) vs ${n(F.prevPeople)} by the same date last season`);
+  { const i=F.age.findIndex(r=>r[0]==='65+'); set('fvPeak',pc(F.age[i][1],F.agePop[i])); set('fvPeakD',`${n(F.age[i][1])} of ${n(F.agePop[i])} residents 65+ (ACS 2020–2024)`); }
   let run=0; const cum=F.weekly.map(r=>run+=r[1]);
   mk('cFvWeekly',{type:'bar',data:{labels:F.weekly.map(r=>r[0]),datasets:[
     {type:'line',label:'Cumulative residents vaccinated',data:cum,borderColor:CFG.color.us,backgroundColor:CFG.color.us,borderWidth:2,pointRadius:2,tension:.2,yAxisID:'y1'},
     {label:'Newly vaccinated that week',data:F.weekly.map(r=>r[1]),backgroundColor:F.weekly.map(r=>r[0].endsWith('*')?CFG.color.flu+'66':CFG.color.flu),yAxisID:'y'}]},
     options:{scales:{y:{beginAtZero:true,title:{display:true,text:'Residents per week'},ticks:{precision:0}},y1:{beginAtZero:true,position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'Cumulative residents'}}}}});
   const tot=F.age.reduce((a,r)=>a+r[1],0);
-  mk('cFvAge',{type:'bar',data:{labels:F.age.map(r=>r[0]),datasets:[{label:'People vaccinated',data:F.age.map(r=>r[1]),backgroundColor:CFG.color.flu}]},
-    options:{indexAxis:'y',interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${n(c.raw)} people (${pc(c.raw,tot)})`}}},scales:{x:{beginAtZero:true,ticks:{precision:0}}}}});
+  mk('cFvAge',{type:'bar',data:{labels:F.age.map(r=>r[0]),datasets:[{label:'Coverage',data:F.age.map((r,i)=>r[1]/F.agePop[i]),backgroundColor:CFG.color.flu}]},
+    options:{indexAxis:'y',interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${(c.raw*100).toFixed(1)}% (${n(F.age[c.dataIndex][1])} of ${n(F.agePop[c.dataIndex])} residents)`}}},scales:{x:{beginAtZero:true,suggestedMax:0.4,ticks:{callback:v=>Math.round(v*100)+'%'}}}}});
   const fill=(sel,rows,totLabel='Total')=>{const tb=document.querySelector(sel+' tbody'); if(!tb) return; const t=rows.reduce((a,r)=>a+r[1],0);
     tb.innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${n(r[1])}</td><td class="num">${pc(r[1],t)}</td></tr>`).join('')+`<tr><th>${totLabel}</th><th class="num">${n(t)}</th><th class="num">100%</th></tr>`;};
   {const known=F.race.filter(r=>F.racePop[r[0]]!=null), unk=F.race.filter(r=>F.racePop[r[0]]==null);
@@ -973,7 +1046,7 @@ const syncSeason=v=>{ document.getElementById('seasonSel').value=v; document.que
 document.getElementById('seasonSel').addEventListener('change',e=>syncSeason(e.target.value));
 document.querySelectorAll('.seasonMirror').forEach(m=>m.addEventListener('change',e=>syncSeason(e.target.value)));
 ['cvwLog','cvwSmooth'].forEach(id=>document.getElementById(id).addEventListener('change',renderCvW));
-document.getElementById('nav').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x===b)); document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+b.dataset.tab)); Object.values(charts).forEach(c=>c.resize()); });
+document.getElementById('nav').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; document.querySelector('header').classList.toggle('compact',b.dataset.tab!=='overview'); document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x===b)); document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+b.dataset.tab)); Object.values(charts).forEach(c=>c.resize()); });
 function preparePrint(){ if(document.body.classList.contains('printing')||!T) return;
   closeZoom(); document.body.classList.add('printing');
   document.getElementById('phMeta').innerHTML=[document.getElementById('seasonLabel').textContent,'<strong>'+document.getElementById('dataThrough').textContent+'</strong>',document.getElementById('latestWeek').textContent,document.getElementById('reportDate').textContent].filter(Boolean).join('<br>');
