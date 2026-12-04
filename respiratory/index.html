@@ -839,20 +839,16 @@ function renderMH(){
 
 function renderTesting(){
   const eAll=T.elr; const lastW=eAll.length?eAll[eAll.length-1].week:null; const cutoff=lastW?addDays(lastW,-364):null; // 12 months by calendar
-  const eF=cutoff?eAll.filter(r=>r.week>=cutoff):eAll; const byW=new Map(eF.map(r=>[iso(r.week),r]));
-  // continuous weekly axis: weeks without ELRs are blank so gaps keep their true width
-  const e=[]; if(eF.length){ for(let d=eF[0].week; d<=lastW; d=addDays(d,7)) e.push(byW.get(iso(d))||{week:d}); }
-  const lab=e.map(r=>fmtD(r.week));
+  const e=cutoff?eAll.filter(r=>r.week>=cutoff):eAll; const lab=e.map(r=>fmtD(r.week));
   document.getElementById('elrWindow').textContent= e.length?`Showing the last 12 months, ${fmtD(e[0].week)} through ${fmtD(addDays(lastW,6))}.`:'';
-  mk('cElrAll',{type:'line',data:{labels:lab,datasets:[lineDs('Covid-19',e.map(r=>r.covid??null),CFG.color.covid,{spanGaps:false}),lineDs('Influenza',e.map(r=>r.flu??null),CFG.color.flu,{spanGaps:false}),lineDs('RSV',e.map(r=>r.rsv??null),CFG.color.rsv,{spanGaps:false})]},options:{scales:{y:pctAxis,x:{ticks:{maxTicksLimit:14,maxRotation:0}}}}});
-  mk('cElrVol',{type:'bar',data:{labels:lab,datasets:[{label:'Covid tests',data:e.map(r=>r.covidP==null&&r.covidN==null?null:(r.covidP||0)+(r.covidN||0)),backgroundColor:CFG.color.covid},{label:'Flu tests',data:e.map(r=>r.fluP==null&&r.fluN==null?null:(r.fluP||0)+(r.fluN||0)),backgroundColor:CFG.color.flu},{label:'RSV tests',data:e.map(r=>r.rsvP==null&&r.rsvN==null?null:(r.rsvP||0)+(r.rsvN||0)),backgroundColor:CFG.color.rsv}]},options:{scales:{x:{stacked:false,ticks:{maxTicksLimit:20,maxRotation:0}},y:{beginAtZero:true,title:{display:true,text:'Tests reported'}}}}});
+  mk('cElrAll',{type:'line',data:{labels:lab,datasets:[lineDs('Covid-19',e.map(r=>r.covid),CFG.color.covid),lineDs('Influenza',e.map(r=>r.flu),CFG.color.flu),lineDs('RSV',e.map(r=>r.rsv),CFG.color.rsv)]},options:{scales:{y:pctAxis,x:{ticks:{maxTicksLimit:20,maxRotation:0}}}}});
+  mk('cElrVol',{type:'bar',data:{labels:lab,datasets:[{label:'Covid tests',data:e.map(r=>(r.covidP||0)+(r.covidN||0)),backgroundColor:CFG.color.covid},{label:'Flu tests',data:e.map(r=>(r.fluP||0)+(r.fluN||0)),backgroundColor:CFG.color.flu},{label:'RSV tests',data:e.map(r=>(r.rsvP||0)+(r.rsvN||0)),backgroundColor:CFG.color.rsv}]},options:{scales:{x:{stacked:false,ticks:{maxTicksLimit:20,maxRotation:0}},y:{beginAtZero:true,title:{display:true,text:'Tests reported'}}}}});
   // align by week for comparisons: use the union of Mono weeks (Mon) and CDC week_end (Sat) mapped to Monday
   const monOf=d=>addDays(d,-((d.getDay()+6)%7));
   const cmp=(id,vMono,caKey,liveKey,color,noteId)=>{
     const map=new Map(); const put=(d,k,v)=>{ const w=iso(monOf(d)); const o=map.get(w)||{}; o[k]=v; map.set(w,o); };
-    e.forEach(r=>put(r.week,'mono',r[vMono]??null)); T.stateNat.forEach(r=>put(r.week,'ca',r[caKey]));
-    const minW=e.length?iso(monOf(e[0].week)):null; const ks=[...map.keys()].filter(w=>!minW||w>=minW).sort();
-    const weeks=[]; if(ks.length){ for(let d=toDate(ks[0]); iso(d)<=ks[ks.length-1]; d=addDays(d,7)) weeks.push(iso(d)); } const g=k=>weeks.map(w=>map.get(w)?.[k]??null);
+    e.forEach(r=>put(r.week,'mono',r[vMono])); T.stateNat.forEach(r=>put(r.week,'ca',r[caKey]));
+    const minW=e.length?iso(monOf(e[0].week)):null; const weeks=[...map.keys()].filter(w=>!minW||w>=minW).sort(); const g=k=>weeks.map(w=>map.get(w)[k]??null);
     const ds=[lineDs('Mono County ELRs',g('mono'),color,{spanGaps:false}),lineDs('California (CDPH)',g('ca'),CFG.color.state,{borderDash:[6,4]})];
     mk(id,{type:'line',data:{labels:weeks.map(w=>fmtD(toDate(w))),datasets:ds},options:{scales:{y:pctAxis,x:{ticks:{maxTicksLimit:14,maxRotation:0}}}}});
     if(noteId) document.getElementById(noteId).textContent='Mono ELRs and CDPH Respiratory Virus Report (statewide). Gaps are weeks without ELRs.';
