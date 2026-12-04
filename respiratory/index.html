@@ -765,7 +765,7 @@ function renderOverview(){
   document.getElementById('ovLead').textContent=`Weekly summary of respiratory virus activity in Mono County for the ${s} season, with state and national comparisons.`;
   { const bl=String(T.config['Bottom line']||'').trim(), el=document.getElementById('bottomLine'); el.style.display=bl?'':'none'; el.innerHTML=bl?`<div class="bl-lab">This week in brief</div>${hlFormat(bl)}`:''; }
   { const cl=T.highlights.filter(isClin); const el=document.getElementById('clinBox'); const d=cl[0]?.date; const cur=cl.filter(h=>+h.date===+d);
-    el.style.display=cur.length?'':'none'; el.innerHTML=cur.length?`<h3>For clinicians <small>· updated ${fmtD(d)}</small></h3><ul>${cur.map(h=>`<li>${hlFormat(h.text)}${h.link?`<a href="${h.link}" target="_blank" rel="noopener">guidance</a>`:''}</li>`).join('')}</ul>`:''; }
+    el.style.display=cur.length?'':'none'; el.innerHTML=cur.length?`<h3>For clinicians <small>· updated ${fmtD(d)}</small></h3><ul>${cur.map(h=>`<li>${hlFormat(h.text)}${h.link?`<a href="${h.link}" target="_blank" rel="noopener">source</a>`:''}</li>`).join('')}</ul>`:''; }
   // previous season plus current season on one time axis; dashed line marks the current season's first week
   mk('cCombined',{type:'line',data:{labels:rows.map(r=>fmtD(r.week)),datasets:[lineDs('Influenza',rows.map(r=>r.flu),CFG.color.flu),lineDs('Covid-19',rows.map(r=>r.covid),CFG.color.covid),lineDs('RSV',rows.map(r=>r.rsv),CFG.color.rsv)]},options:{scales:{y:{beginAtZero:true,ticks:{precision:0},title:{display:true,text:'Reported cases'}}}}});
   renderHighlights(s);
