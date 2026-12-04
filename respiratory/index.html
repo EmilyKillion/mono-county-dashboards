@@ -299,7 +299,7 @@
       <div class="panel" style="grid-column:1/-1">
         <h3>Where Mono stands this week</h3>
         <table id="standTable"><thead><tr><th>Indicator</th><th>Mono</th><th>California</th><th>United States</th></tr></thead><tbody></tbody></table>
-        <p class="note">Wastewater viral activity level (WVAL) from CDC NWSS, latest week CDC has posted; "newer sample" (*) is a preliminary Mono level estimated from a local sample CDC has not posted yet, using CDC's method and cutoffs; positivity from Mono ELRs, CDPH, and CDC NREVSS. The tag next to Mono positivity compares it with California: higher (red), lower (green), or similar (gray; within 3 percentage points or 20%). Mono is based on a small number of tests each week. Blank cells: not available for this week.</p>
+        <p class="note">Wastewater viral activity level (WVAL) from CDC NWSS, latest week CDC has posted (* = preliminary Mono level estimated with CDC's method when CDC has not posted any week yet); positivity from Mono ELRs, CDPH, and CDC NREVSS. The tag next to Mono positivity compares it with California: higher (red), lower (green), or similar (gray; within 3 percentage points or 20%). Mono is based on a small number of tests each week. Blank cells: not available for this week.</p>
       </div>
     </div>
   </section>
@@ -771,7 +771,7 @@ function renderOverview(){
   renderHighlights(s);
   // stand table
   const sn=T.stateNat[T.stateNat.length-1]; const tb=document.querySelector('#standTable tbody'); const rowsHtml=[];
-  const wvRow=(v,label)=>{ const vw=wwView(v), ca=live.nwss.ca[v]?.slice(-1)[0], us=live.nwss.us[v]?.slice(-1)[0]; rowsHtml.push(`<tr><td>Wastewater level, ${label}</td><td>${pill(vw?vw.main.cat:null,vw?.main.prelim)}${vw?.newer?` <span class="note" style="white-space:nowrap">newer sample ${miniPill(vw.newer.cat,true)}</span>`:''}</td><td>${pill(ca?wvalCat(v,ca.v):null)}</td><td>${pill(us?wvalCat(v,us.v):null)}</td></tr>`); };
+  const wvRow=(v,label)=>{ const vw=wwView(v), ca=live.nwss.ca[v]?.slice(-1)[0], us=live.nwss.us[v]?.slice(-1)[0]; rowsHtml.push(`<tr><td>Wastewater level, ${label}</td><td>${pill(vw?vw.main.cat:null,vw?.main.prelim)}</td><td>${pill(ca?wvalCat(v,ca.v):null)}</td><td>${pill(us?wvalCat(v,us.v):null)}</td></tr>`); };
   wvRow('flu','flu A'); wvRow('covid','SARS-CoV-2'); wvRow('rsv','RSV');
   // Mono positivity cell shaded by comparison with California: higher (red), lower (green), similar (gray; within 3 points or 20%)
   const vsCA=(m,ca,ek)=>{ if(m==null) return '—'; if(ca==null) return fmtP(m);
