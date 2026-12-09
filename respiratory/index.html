@@ -227,7 +227,7 @@
   /* staff-only controls: shown when the address ends in ?edit */
   /* tabs hidden for now: remove the hidden-tab class from the nav button and section to restore */
   .hidden-tab, body.printing section.tab.hidden-tab{display:none!important}
-  .ww-lvl{text-align:center;margin-top:8px;font-size:13px;color:var(--muted);line-height:1.6} .ww-lvl b{color:var(--ink,#1F2A33)} body.printing .ww-lvl{font-size:10.5px;margin-top:4px}
+  .ww-lvl{text-align:center;margin-top:8px;font-size:13.5px;color:var(--muted);line-height:1.6} .ww-lvl.filled{padding:5px 10px;border-radius:5px;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact} body.printing .ww-lvl{font-size:10.5px;margin-top:4px}
   .editonly{display:none !important}
   html.edit .editonly{display:revert !important}
 </style>
@@ -868,7 +868,8 @@ function renderWW(){
   // Current Mono level line under each chart (same rule as Overview)
   const lvlLine=(elId,key)=>{ const el=document.getElementById(elId); if(!el) return; const m=wwView(key)?.main;
     if(!m){ el.innerHTML='Mono level: not available'; return; }
-    el.innerHTML=`<b>Mono level: ${miniPill(m.cat,m.prelim)}</b>`; };
+    el.classList.add('filled'); el.style.background=CFG.wvalColors[m.cat]; el.style.color=[1,2].includes(m.cat)?'#1F2A33':'#fff';
+    el.innerHTML=`Mono level: <b>${CFG.wvalLabels[m.cat]}${m.prelim?'*':''}</b>`; };
   lvlLine('lvlCovid','covid'); lvlLine('lvlFlu','flu'); lvlLine('lvlRsv','rsv');
   const st=live.status.nwss; document.getElementById('wwNote').textContent= st?.s==='ok'?`Source: CDC NWSS (data.cdc.gov, atcp-73re), site-level WVAL; state and national values are the median of reporting sites. ${st.msg}${['flu','covid','rsv'].some(k=>monoLevel(k)?.prelim)?'. Open triangles: '+PRELIM_NOTE.replace('* ',''):''}${monoLagNote()?' '+monoLagNote():''}`:`CDC NWSS live pull unavailable: ${st?.msg||''} Use Refresh live data or check data.cdc.gov.`;
   const vmap=new Map(); T.wwHist.forEach(r=>vmap.set(iso(r.week),r)); T.verily.forEach(r=>vmap.set(iso(r.week),Object.assign({},vmap.get(iso(r.week))||{},r)));
