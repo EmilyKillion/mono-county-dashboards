@@ -77,6 +77,27 @@
   .pill.cha { background: #ECFDF5; color: #0F6E56; }
   .pill.age { background: #FFF7ED; color: #92400E; }
   .pill.gender { background: #FDF4FF; color: #7E22CE; }
+  tbody tr.req-row { cursor: pointer; }
+  tbody tr.req-row:hover { background: #EFF6FF; }
+  tbody tr.req-row:focus-visible { outline: 2px solid #185FA5; outline-offset: -2px; }
+  .req-view { font-size: 11px; color: #185FA5; white-space: nowrap; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(17,17,17,0.35); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; box-shadow: 0 12px 40px rgba(0,0,0,0.18); }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; border-bottom: 1px solid #f0f0ee; }
+  .modal-title { font-size: 15px; font-weight: 600; color: #111; }
+  .modal-sub { font-size: 11px; color: #888; margin-top: 3px; font-family: ui-monospace, monospace; }
+  .modal-close { background: none; border: none; font-size: 22px; line-height: 1; color: #888; cursor: pointer; padding: 0 4px; font-family: inherit; }
+  .modal-close:hover { color: #111; }
+  .modal-body { padding: 14px 20px 20px; }
+  .od-quote { background: #f8f8f6; border-left: 3px solid #185FA5; border-radius: 4px; padding: 10px 12px; font-size: 14px; color: #111; margin-bottom: 16px; word-break: break-word; }
+  .od-grid { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; font-size: 13px; margin-bottom: 16px; }
+  .od-grid dt { color: #888; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; padding-top: 2px; }
+  .od-grid dd { color: #222; }
+  .od-items { list-style: none; border: 1px solid #f0f0ee; border-radius: 8px; }
+  .od-items li { display: flex; justify-content: space-between; padding: 8px 12px; font-size: 13px; border-bottom: 1px solid #f0f0ee; }
+  .od-items li:last-child { border-bottom: none; }
+  .od-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; font-weight: 500; }
   .no-results { padding: 40px; text-align: center; color: #aaa; font-size: 13px; }
 
   .item-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
@@ -226,11 +247,12 @@
     </div>
     <div class="req-table-wrap">
       <table>
-        <thead><tr><th>Date</th><th>Device</th><th>Response</th><th>Gender</th><th>Age</th></tr></thead>
+        <thead><tr><th>Date</th><th>Device</th><th>Response</th><th>Gender</th><th>Age</th><th></th></tr></thead>
         <tbody id="req-tbody"></tbody>
       </table>
       <div class="no-results" id="req-empty" style="display:none">No responses match your search.</div>
     </div>
+    <div style="font-size:11px;color:#888;margin-top:10px;">Click any response to see the full order: where, when and what was dispensed.</div>
   </div>
 </div>
 
@@ -275,7 +297,7 @@
           <div class="chart-wrap" style="height:200px"><canvas id="c-focus-device"></canvas></div>
         </div>
         <div class="chart-card">
-          <div class="chart-title">Time of day</div>
+          <div class="chart-title">Time of day <span style="font-weight:400;color:#888;font-size:11px;">(all dates, both devices · top 10 products only)</span></div>
           <div class="chart-wrap" style="height:200px"><canvas id="c-focus-tod"></canvas></div>
         </div>
       </div>
@@ -285,6 +307,16 @@
         <div class="chart-wrap" style="height:200px"><canvas id="c-focus-race"></canvas></div>
       </div>
     </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="order-modal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="od-title">
+    <div class="modal-head">
+      <div><div class="modal-title" id="od-title">Order details</div><div class="modal-sub" id="od-sub"></div></div>
+      <button class="modal-close" id="od-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body" id="od-body"></div>
   </div>
 </div>
 
@@ -400,7 +432,8 @@ function updateLabel(){const from=document.getElementById('df').value,to=documen
 let reqSortMode='date-desc';
 function renderReqTable(){
   const q=(document.getElementById('req-search').value||'').toLowerCase().trim();
-  let rows=getFilteredReq();
+  const seen=new Set();
+  let rows=getFilteredReq().filter(r=>{if(seen.has(r.order))return false;seen.add(r.order);return true;});
   if(q) rows=rows.filter(r=>r.requested&&r.requested.toLowerCase().includes(q));
   if(reqSortMode==='date-desc') rows.sort((a,b)=>b.date.localeCompare(a.date)||b.hour-a.hour);
   else if(reqSortMode==='date-asc') rows.sort((a,b)=>a.date.localeCompare(b.date)||a.hour-b.hour);
@@ -411,10 +444,44 @@ function renderReqTable(){
   if(!rows.length){tbody.innerHTML='';empty.style.display='block';return;}
   empty.style.display='none';
   tbody.innerHTML=rows.map(r=>{const h=r.hour,ampm=h<12?'am':'pm',h12=h===0?12:h>12?h-12:h;
-    return `<tr><td style="white-space:nowrap;color:#555;">${fmtD(r.date)}, ${h12}${ampm}</td><td><span class="pill${r.device==='Chalfant'?' cha':''}">${r.device}</span></td><td class="req-text" style="color:#111;">${(r.requested||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</td><td>${r.gender?`<span class="pill gender">${r.gender.split('/')[0].trim()}</span>`:'<span style="color:#ccc;">—</span>'}</td><td>${r.age?`<span class="pill age">${r.age}</span>`:'<span style="color:#ccc;">—</span>'}</td></tr>`;
+    return `<tr class="req-row" tabindex="0" data-order="${r.order}" title="View full order"><td style="white-space:nowrap;color:#555;">${fmtD(r.date)}, ${h12}${ampm}</td><td><span class="pill${r.device==='Chalfant'?' cha':''}">${r.device}</span></td><td class="req-text" style="color:#111;">${(r.requested||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</td><td>${r.gender?`<span class="pill gender">${r.gender.split('/')[0].trim()}</span>`:'<span style="color:#ccc;">—</span>'}</td><td>${r.age?`<span class="pill age">${r.age}</span>`:'<span style="color:#ccc;">—</span>'}</td><td class="req-view">View order ›</td></tr>`;
   }).join('');
 }
 document.getElementById('req-search').addEventListener('input',renderReqTable);
+
+// Order detail popup: click a response to see the whole order (device, date/time, every item dispensed, demographics).
+let odLastFocus=null;
+function fmtHourRange(h){const t=x=>{const a=x<12||x===24?'am':'pm',v=x%12===0?12:x%12;return v+a;};return `${t(h)}–${t(h+1)}`;}
+function showOrder(order){
+  const req=REQ_DATA.find(r=>r.order===order),items=RAW.filter(r=>r.order===order);
+  const base=items[0]||req;if(!base)return;
+  const byGoods={};items.forEach(r=>byGoods[r.goods]=(byGoods[r.goods]||0)+r.qty);
+  const total=items.reduce((a,r)=>a+r.qty,0);
+  const d=base.date,[y]=d.split('-'),wd=new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'});
+  const dash='<span style="color:#ccc;">—</span>';
+  const race=items.find(r=>r.race)?.race;
+  document.getElementById('od-sub').textContent='Order #'+order;
+  document.getElementById('od-body').innerHTML=`
+    ${req&&req.requested?`<div class="od-label">What they requested</div><div class="od-quote">${esc(req.requested)}</div>`:''}
+    <dl class="od-grid">
+      <dt>Where</dt><dd><span class="pill${base.device==='Chalfant'?' cha':''}">${esc(base.device)}</span></dd>
+      <dt>When</dt><dd>${wd}, ${fmtD(d)}, ${y}${req?`<br><span style="color:#666;font-size:12px;">between ${fmtHourRange(req.hour)}</span>`:''}</dd>
+      <dt>Gender</dt><dd>${base.gender?esc(base.gender):dash}</dd>
+      <dt>Age</dt><dd>${base.age?esc(base.age):dash}</dd>
+      <dt>Race / ethnicity</dt><dd>${race?esc(race):dash}</dd>
+    </dl>
+    <div class="od-label">What they got (${total} item${total===1?'':'s'})</div>
+    <ul class="od-items">${Object.entries(byGoods).map(([g,q])=>`<li><span>${esc(g)}</span><span style="color:#666;">× ${q}</span></li>`).join('')||'<li style="color:#888;">No items recorded</li>'}</ul>`;
+  odLastFocus=document.activeElement;
+  const m=document.getElementById('order-modal');m.classList.add('open');m.setAttribute('aria-hidden','false');
+  document.getElementById('od-close').focus();
+}
+function closeOrder(){const m=document.getElementById('order-modal');if(!m.classList.contains('open'))return;m.classList.remove('open');m.setAttribute('aria-hidden','true');if(odLastFocus)odLastFocus.focus({preventScroll:true});}
+document.getElementById('req-tbody').addEventListener('click',e=>{const tr=e.target.closest('tr.req-row');if(tr)showOrder(tr.dataset.order);});
+document.getElementById('req-tbody').addEventListener('keydown',e=>{const tr=e.target.closest('tr.req-row');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showOrder(tr.dataset.order);}});
+document.getElementById('od-close').addEventListener('click',closeOrder);
+document.getElementById('order-modal').addEventListener('click',e=>{if(e.target.id==='order-modal')closeOrder();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOrder();});
 document.getElementById('req-sort').addEventListener('change',e=>{reqSortMode=e.target.value;renderReqTable();});
 
 function update(){
@@ -453,7 +520,8 @@ function renderFocusCharts(){
   renderDoughnut('c-focus-device','leg-focus-device',['Mammoth','Chalfant'],[mam,cha],['#185FA5','#0F6E56']);
   destroy('c-focus-tod');
   const hb=Array(18).fill(0);
-  data.forEach(r=>{const ih=HOUR_DATA[r.goods];if(ih){const t=ih.reduce((a,b)=>a+b,0);if(t>0){let cp=0,rn=Math.random();for(let h=0;h<ih.length;h++){cp+=ih[h]/t;if(rn<=cp){hb[h]++;break;}}}}});
+  // Actual hourly counts for the selected items (all dates, both devices; hourly data is only stored as totals).
+  [...selectedItems].forEach(item=>{const ih=HOUR_DATA[item];if(ih)ih.forEach((v,h)=>hb[h]+=v);});
   charts['c-focus-tod']=new Chart(document.getElementById('c-focus-tod'),{type:'bar',data:{labels:HOUR_LABELS,datasets:[{data:hb,backgroundColor:'#185FA5',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},maxRotation:35},grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(0,0,0,0.06)'}}}}});
   const rC=['#185FA5','#0F6E56','#D4537E','#EF9F27','#534AB7','#D85A30','#1D9E75','#BA7517'];
   const rCnt=cnt(data.filter(r=>r.race&&r.race!=='Not Listed / Prefer not to say'),'race'),rL=Object.keys(rCnt).sort((a,b)=>rCnt[b]-rCnt[a]);
