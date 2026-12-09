@@ -188,8 +188,8 @@
 
     <div class="chart-card" style="margin-bottom:16px;">
       <div class="chart-title" style="margin-bottom:2px;">Monthly summary</div>
-      <div style="font-size:11px;color:#888;margin-bottom:12px;">Follows the date and device filters above. Change is items vs. the prior month (not shown when either month is partial).</div>
-      <div style="overflow-x:auto;"><table class="month-table"><thead><tr><th>Month</th><th class="num">Orders</th><th class="num">Items</th><th class="num">Change</th><th class="num">Mammoth</th><th class="num">Chalfant</th><th>Top 3 items</th></tr></thead><tbody id="month-tbody"></tbody></table></div>
+      <div style="font-size:11px;color:#888;margin-bottom:12px;">Follows the date and device filters above. Change is items vs. the prior month (not shown when either month is partial). Since March, each order is one item; in February some orders included several items (133 items across 72 orders).</div>
+      <div style="overflow-x:auto;"><table class="month-table"><thead><tr><th>Month</th><th class="num">Items</th><th class="num">Change</th><th class="num">Mammoth</th><th class="num">Chalfant</th><th>Top 3 items</th></tr></thead><tbody id="month-tbody"></tbody></table></div>
     </div>
 
     <div class="charts-grid row-2" style="margin-bottom:16px;">
@@ -432,7 +432,7 @@ function renderMonthly(data){
   const by={};
   data.forEach(r=>{const k=r.date.slice(0,7);const m=by[k]=by[k]||{orders:new Set(),items:0,Mammoth:0,Chalfant:0,goods:{}};m.orders.add(r.order);m.items+=r.qty;m[r.device]=(m[r.device]||0)+r.qty;m.goods[r.goods]=(m.goods[r.goods]||0)+r.qty;});
   const keys=Object.keys(by).sort(),tb=document.getElementById('month-tbody');
-  if(!keys.length){tb.innerHTML='<tr><td colspan="7" style="color:#aaa;text-align:center;padding:20px;">No data in this range</td></tr>';return;}
+  if(!keys.length){tb.innerHTML='<tr><td colspan="6" style="color:#aaa;text-align:center;padding:20px;">No data in this range</td></tr>';return;}
   const from=document.getElementById('df').value,to=document.getElementById('dt').value;
   const lastDay=k=>{const [y,m]=k.split('-').map(Number);return k+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0');};
   let tot={orders:new Set(),items:0,Mammoth:0,Chalfant:0};
@@ -443,9 +443,9 @@ function renderMonthly(data){
     if(i>0&&keys[i-1]===prevMonth(k)&&!partial&&!isPartial(keys[i-1])){const p=by[keys[i-1]].items,d=m.items-p,pc=p?Math.round(d/p*100):0;chg=`<span class="${d>=0?'chg-up':'chg-down'}">${d>=0?'▲':'▼'} ${Math.abs(pc)}%</span>`;}
     const top=Object.entries(m.goods).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([g,c])=>`${esc(g.replace('-Emergency Contraceptive',''))} (${c})`).join(', ');
     const [y,mo]=k.split('-');
-    return `<tr><td>${MN[+mo-1]} ${y}${partial?' <span style="color:#999;font-size:11px;" title="Not a full month of data in this view">(partial)</span>':''}</td><td class="num">${m.orders.size}</td><td class="num">${m.items}</td><td class="num">${chg}</td><td class="num">${m.Mammoth||0}</td><td class="num">${m.Chalfant||0}</td><td class="top3">${top}</td></tr>`;});
+    return `<tr><td>${MN[+mo-1]} ${y}${partial?' <span style="color:#999;font-size:11px;" title="Not a full month of data in this view">(partial)</span>':''}</td><td class="num">${m.items}</td><td class="num">${chg}</td><td class="num">${m.Mammoth||0}</td><td class="num">${m.Chalfant||0}</td><td class="top3">${top}</td></tr>`;});
   rows.reverse();
-  tb.innerHTML=rows.join('')+`<tr class="total"><td>Total</td><td class="num">${tot.orders.size.toLocaleString()}</td><td class="num">${tot.items.toLocaleString()}</td><td></td><td class="num">${tot.Mammoth.toLocaleString()}</td><td class="num">${tot.Chalfant.toLocaleString()}</td><td></td></tr>`;
+  tb.innerHTML=rows.join('')+`<tr class="total"><td>Total</td><td class="num">${tot.items.toLocaleString()}</td><td></td><td class="num">${tot.Mammoth.toLocaleString()}</td><td class="num">${tot.Chalfant.toLocaleString()}</td><td></td></tr>`;
 }
 function prevMonth(k){let [y,m]=k.split('-').map(Number);m--;if(!m){m=12;y--;}return y+'-'+String(m).padStart(2,'0');}
 
