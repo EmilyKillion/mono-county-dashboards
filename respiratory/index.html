@@ -227,6 +227,7 @@
   /* staff-only controls: shown when the address ends in ?edit */
   /* tabs hidden for now: remove the hidden-tab class from the nav button and section to restore */
   .hidden-tab, body.printing section.tab.hidden-tab{display:none!important}
+  .ww-lvl{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.6} .ww-lvl b{color:var(--ink,#1F2A33)} body.printing .ww-lvl{font-size:10.5px;margin-top:4px}
   .editonly{display:none !important}
   html.edit .editonly{display:revert !important}
 </style>
@@ -350,9 +351,9 @@
       <p class="note">Source: <a href="https://www.cdc.gov/wastewater/about/wval.html" target="_blank" rel="noopener">CDC, Using the Wastewater Viral Activity Level</a>. CDC updates thresholds and methods periodically.</p>
     </dialog>
     <div class="grid g3" style="margin-top:12px">
-      <div class="panel zoomable" data-chart="cWwCovid" data-title="SARS-CoV-2 wastewater, Mono vs California vs US" title="Click to enlarge"><h3>SARS-CoV-2 <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cWwCovid"></canvas></div></div>
-      <div class="panel zoomable" data-chart="cWwFlu" data-title="Influenza A wastewater, Mono vs California vs US" title="Click to enlarge"><h3>Influenza A <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cWwFlu"></canvas></div></div>
-      <div class="panel zoomable" data-chart="cWwRsv" data-title="RSV wastewater, Mono vs California vs US" title="Click to enlarge"><h3>RSV <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cWwRsv"></canvas></div></div>
+      <div class="panel zoomable" data-chart="cWwCovid" data-title="SARS-CoV-2 wastewater, Mono vs California vs US" title="Click to enlarge"><h3>SARS-CoV-2 <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cWwCovid"></canvas></div><div class="ww-lvl" id="lvlCovid"></div></div>
+      <div class="panel zoomable" data-chart="cWwFlu" data-title="Influenza A wastewater, Mono vs California vs US" title="Click to enlarge"><h3>Influenza A <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cWwFlu"></canvas></div><div class="ww-lvl" id="lvlFlu"></div></div>
+      <div class="panel zoomable" data-chart="cWwRsv" data-title="RSV wastewater, Mono vs California vs US" title="Click to enlarge"><h3>RSV <span class="zoomhint">⤢ enlarge</span></h3><div class="chart"><canvas id="cWwRsv"></canvas></div><div class="ww-lvl" id="lvlRsv"></div></div>
     </div>
     <p class="note" id="wwNote" style="margin:8px 0 16px"></p>
     <div class="grid g2">
@@ -864,6 +865,14 @@ function renderWW(){
     const cuts=Object.values(CFG.wval).find(x=>x.key===key).cuts;
     mk(id,{type:'line',data:{labels:weeks.map(w=>fmtD(toDate(w))),datasets:[lineDs('Mono County site',g(mo),color,{borderWidth:3}),...(pre.length?[lineDs('Mono, preliminary (local sample)',g(pre),color,{showLine:false,pointRadius:6,pointStyle:'triangle',pointBackgroundColor:'#fff',pointBorderWidth:2})]:[]),lineDs('California median',g(ca),CFG.color.state,{borderDash:[6,4],pointRadius:0}),lineDs('US median',g(us),CFG.color.us,{pointRadius:0})]},options:{plugins:{bands:{cuts:(us.length||ca.length||mo.length)?cuts:null},emptyMsg:{text:'CDC NWSS data not loaded'}},scales:{y:{beginAtZero:true,title:{display:true,text:'Wastewater viral activity level'}},x:{ticks:{maxTicksLimit:10,maxRotation:0}}}}}); };
   one('cWwCovid','covid',CFG.color.covid); one('cWwFlu','flu',CFG.color.flu); one('cWwRsv','rsv',CFG.color.rsv);
+  // Current level line under each chart: Mono level (same rule as Overview), with California and US medians for that week
+  const lvlLine=(elId,key)=>{ const el=document.getElementById(elId); if(!el) return; const m=wwView(key)?.main;
+    if(!m){ el.innerHTML='Mono level: not available'; return; }
+    const wk=iso(m.weekEnd); const at=a=>{ const r=(a||[]).find(x=>iso(x.week)===wk); return r?wvalCat(key,r.v):null; };
+    const ca=at(live.nwss.ca[key]), us=at(live.nwss.us[key]);
+    const src=m.prelim?`preliminary, local sample(s) week of ${fmtD(m.weekStart)}`:`CDC NWSS, week ending ${fmtD(m.weekEnd)}`;
+    el.innerHTML=`<b>Mono level: ${miniPill(m.cat,m.prelim)}</b> (${src})${(ca!=null||us!=null)?`<br>California median: ${miniPill(ca)} · US median: ${miniPill(us)}`:''}`; };
+  lvlLine('lvlCovid','covid'); lvlLine('lvlFlu','flu'); lvlLine('lvlRsv','rsv');
   const st=live.status.nwss; document.getElementById('wwNote').textContent= st?.s==='ok'?`Source: CDC NWSS (data.cdc.gov, atcp-73re), site-level WVAL; state and national values are the median of reporting sites. ${st.msg}${['flu','covid','rsv'].some(k=>monoLevel(k)?.prelim)?'. Open triangles: '+PRELIM_NOTE.replace('* ',''):''}${monoLagNote()?' '+monoLagNote():''}`:`CDC NWSS live pull unavailable: ${st?.msg||''} Use Refresh live data or check data.cdc.gov.`;
   const vmap=new Map(); T.wwHist.forEach(r=>vmap.set(iso(r.week),r)); T.verily.forEach(r=>vmap.set(iso(r.week),Object.assign({},vmap.get(iso(r.week))||{},r)));
   const vk=[...vmap.keys()].sort(); const vAll=[]; if(vk.length){ for(let d=toDate(vk[0]); iso(d)<=vk[vk.length-1]; d=addDays(d,7)) vAll.push(vmap.get(iso(d))||{week:d}); } const v=vAll.slice(-52); // continuous weekly axis so unsampled weeks show as breaks document.getElementById('verilyTitle').textContent=`Verily, ${siteName.replace(/\s*\(Verily\)/i,'')}, last 52 weeks`;
