@@ -98,6 +98,21 @@
   .od-items li { display: flex; justify-content: space-between; padding: 8px 12px; font-size: 13px; border-bottom: 1px solid #f0f0ee; }
   .od-items li:last-child { border-bottom: none; }
   .od-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; font-weight: 500; }
+  .data-note { font-size: 12px; color: #666; margin: -6px 0 16px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  .data-note b { color: #333; font-weight: 600; }
+  .about { background: #fff; border: 1px solid #e8e8e4; border-radius: 12px; padding: 0; margin-bottom: 16px; }
+  .about summary { cursor: pointer; padding: 14px 20px; font-size: 13px; font-weight: 600; color: #333; list-style: none; }
+  .about summary::-webkit-details-marker { display: none; }
+  .about summary::before { content: '▸ '; color: #888; }
+  .about[open] summary::before { content: '▾ '; }
+  .about dl { padding: 0 20px 16px; display: grid; grid-template-columns: 170px 1fr; gap: 8px 16px; font-size: 12.5px; color: #333; line-height: 1.5; }
+  .about dt { font-weight: 600; color: #111; }
+  .month-table td, .month-table th { white-space: nowrap; }
+  .month-table td.num, .month-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .month-table td.top3 { white-space: normal; color: #555; font-size: 12px; }
+  .month-table tr.total td { font-weight: 600; background: #f8f8f6; border-top: 1px solid #e0e0dc; }
+  .chg-up { color: #0F6E56; font-size: 11px; }
+  .chg-down { color: #B4432A; font-size: 11px; }
   .no-results { padding: 40px; text-align: center; color: #aaa; font-size: 13px; }
 
   .item-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
@@ -136,7 +151,7 @@
 
 <div class="topbar">
   <div class="brand">Mono County <span>Public Health</span> Vending Machines</div>
-  <span class="badge">Feb 3 – Nov 30, 2026</span>
+  <span class="badge" id="badge-range"></span>
 </div>
 
 <div class="tab-nav">
@@ -161,6 +176,7 @@
 <div id="panel-dashboard" class="panel active">
   <div class="content">
     <div class="metrics" id="metrics"></div>
+    <div class="data-note" id="data-note"></div>
 
     <div class="charts-grid row-full" style="margin-bottom:16px;">
       <div class="chart-card">
@@ -168,6 +184,12 @@
         <div class="legend" id="leg-timeline"></div>
         <div class="chart-wrap" style="height:200px"><canvas id="c-timeline"></canvas></div>
       </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:16px;">
+      <div class="chart-title" style="margin-bottom:2px;">Monthly summary</div>
+      <div style="font-size:11px;color:#888;margin-bottom:12px;">Follows the date and device filters above. Change is items vs. the prior month (not shown when either month is partial).</div>
+      <div style="overflow-x:auto;"><table class="month-table"><thead><tr><th>Month</th><th class="num">Orders</th><th class="num">Items</th><th class="num">Change</th><th class="num">Mammoth</th><th class="num">Chalfant</th><th>Top 3 items</th></tr></thead><tbody id="month-tbody"></tbody></table></div>
     </div>
 
     <div class="charts-grid row-2" style="margin-bottom:16px;">
@@ -184,7 +206,7 @@
 
     <div class="charts-grid row-full" style="margin-bottom:16px;">
       <div class="chart-card">
-        <div class="chart-title">Items dispensed by time of day — top 10 products</div>
+        <div class="chart-title">Items dispensed by time of day — top 10 products <span style="font-weight:400;color:#888;font-size:11px;">(all dates, both devices)</span></div>
         <div class="legend" id="leg-tod"></div>
         <div class="chart-wrap" style="height:300px"><canvas id="c-tod"></canvas></div>
       </div>
@@ -211,7 +233,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div>
           <div class="chart-title" style="margin-bottom:2px;">Top Items by Demographics</div>
-          <div style="font-size:11px;color:#888;">Item counts per demographic group (orders with known demographics only)</div>
+          <div style="font-size:11px;color:#888;">Item counts per demographic group (orders with known demographics only; all dates, both devices)</div>
         </div>
         <div class="demo-tabs">
           <button class="demo-tab active" data-demo="gender">Gender</button>
@@ -230,6 +252,22 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- ABOUT (shown on every tab) -->
+<div class="content" style="padding-top:0;">
+  <details class="about">
+    <summary>About this data</summary>
+    <dl>
+      <dt>Source</dt><dd>Order exports from the vending machine vendor, one row per item dispensed. Data is updated about monthly.</dd>
+      <dt>Orders vs. items</dt><dd>An <b>order</b> is one visit to the machine. One order can include more than one <b>item</b>, so item counts are higher than order counts.</dd>
+      <dt>Machines</dt><dd><b>Mammoth</b> and <b>Chalfant</b>. Data starts Feb 3, 2026.</dd>
+      <dt>Demographics</dt><dd>Gender, age and race/ethnicity are optional questions. Demographic charts include only orders that answered; the share that answered is shown under the summary numbers.</dd>
+      <dt>Requested items</dt><dd>An optional free-text question asking what else people would like the machine to carry. Responses are shown as typed and may include comments unrelated to the question.</dd>
+      <dt>Excluded</dt><dd>Staff test orders used to check the machines (quality assurance) are removed.</dd>
+      <dt>Filters</dt><dd>The date and device filters apply to everything except the "time of day" charts and the "Top Items by Demographics" section, which always show all dates at both machines.</dd>
+    </dl>
+  </details>
 </div>
 
 <!-- REQUESTED ITEMS PANEL -->
@@ -331,6 +369,7 @@ const GENDER_DATA={"Male":{"Narcan":141,"Gun Lock":44,"Covid-19 Test":90,"Extern
 const AGE_DATA={"17 or under":{"Gun Lock":2,"Plan B-Emergency Contraceptive":28,"Pregnancy Test":9,"Narcan":14,"External Condoms":31,"Quit Kit":48,"Covid-19 Test":8,"Fentanyl Test Strips":2},"18 - 24":{"Narcan":62,"Fentanyl Test Strips":30,"Covid-19 Test":15,"Pregnancy Test":79,"External Condoms":80,"Plan B-Emergency Contraceptive":111,"Quit Kit":18,"Gun Lock":6},"25 - 34":{"Narcan":109,"Pregnancy Test":75,"Fentanyl Test Strips":47,"Gun Lock":20,"Plan B-Emergency Contraceptive":90,"External Condoms":50,"Covid-19 Test":54,"Quit Kit":25},"35 - 44":{"Narcan":53,"Fentanyl Test Strips":29,"Plan B-Emergency Contraceptive":40,"Covid-19 Test":35,"Quit Kit":29,"Pregnancy Test":44,"Gun Lock":27,"External Condoms":27},"45 - 54":{"Covid-19 Test":34,"External Condoms":26,"Narcan":48,"Plan B-Emergency Contraceptive":15,"Quit Kit":23,"Fentanyl Test Strips":14,"Pregnancy Test":12,"Gun Lock":14},"55 - 64":{"Gun Lock":18,"External Condoms":14,"Narcan":29,"Covid-19 Test":36,"Quit Kit":13,"Fentanyl Test Strips":8,"Pregnancy Test":1,"Plan B-Emergency Contraceptive":4},"65 or over":{"Narcan":24,"Covid-19 Test":55,"External Condoms":11,"Gun Lock":11,"Fentanyl Test Strips":3,"Quit Kit":13,"Pregnancy Test":6,"Plan B-Emergency Contraceptive":1}};
 const RACE_DATA={"Hispanic or Latino":{"Narcan":36,"Fentanyl Test Strips":15,"Plan B-Emergency Contraceptive":62,"Covid-19 Test":26,"Quit Kit":38,"Pregnancy Test":75,"External Condoms":33,"Gun Lock":5},"Middle Eastern or North African":{"Narcan":2,"Gun Lock":5,"Quit Kit":2,"Plan B-Emergency Contraceptive":3,"Pregnancy Test":1,"Fentanyl Test Strips":2,"Covid-19 Test":4,"External Condoms":2},"Hawaiian or Pacific Islander":{"Narcan":8,"External Condoms":5,"Quit Kit":8,"Fentanyl Test Strips":3,"Pregnancy Test":12,"Plan B-Emergency Contraceptive":18,"Gun Lock":4,"Covid-19 Test":1},"American Indian or Alaska Native":{"Gun Lock":15,"Plan B-Emergency Contraceptive":25,"Narcan":16,"Quit Kit":23,"External Condoms":28,"Fentanyl Test Strips":7,"Pregnancy Test":11,"Covid-19 Test":7},"Black or African American":{"Pregnancy Test":13,"Plan B-Emergency Contraceptive":24,"External Condoms":22,"Narcan":5,"Covid-19 Test":5,"Quit Kit":23,"Gun Lock":13,"Fentanyl Test Strips":3},"Asian":{"External Condoms":38,"Quit Kit":14,"Plan B-Emergency Contraceptive":28,"Pregnancy Test":28,"Covid-19 Test":14,"Narcan":24,"Gun Lock":6,"Fentanyl Test Strips":8},"White":{"Gun Lock":40,"Narcan":209,"Pregnancy Test":71,"Fentanyl Test Strips":81,"Plan B-Emergency Contraceptive":111,"External Condoms":96,"Covid-19 Test":166,"Quit Kit":48},"Not Listed / Prefer not to say":{"External Condoms":1,"Gun Lock":1}};
 
+const DATA_UPDATED='2026-12-09';
 let activeDev='All';
 const charts={};
 
@@ -378,6 +417,37 @@ function renderMetrics(data){
     <div class="metric"><div class="metric-label">Chalfant items</div><div class="metric-value">${cha.toLocaleString()}</div></div>
     <div class="metric"><div class="metric-label">Product types</div><div class="metric-value">${types}</div></div>`;
 }
+
+function fmtLong(d){return fmtD(d)+', '+d.slice(0,4);}
+function renderDataNote(data){
+  const maxD=RAW.reduce((m,r)=>r.date>m?r.date:m,''),minD=RAW.reduce((m,r)=>r.date<m?r.date:m,'9999');
+  document.getElementById('badge-range').textContent=`${fmtD(minD)} – ${fmtLong(maxD)}`;
+  const byOrder={};data.forEach(r=>{byOrder[r.order]=byOrder[r.order]||(r.gender||r.age||r.race?1:0);});
+  const n=Object.keys(byOrder).length,withD=Object.values(byOrder).filter(Boolean).length;
+  const pct=n?Math.round(withD/n*100):0;
+  document.getElementById('data-note').innerHTML=`<span>Data through <b>${fmtLong(maxD)}</b></span><span>·</span><span>Last updated <b>${fmtLong(DATA_UPDATED)}</b></span><span>·</span><span><b>${pct}%</b> of orders in this view answered at least one demographic question (${withD.toLocaleString()} of ${n.toLocaleString()})</span>`;
+}
+function renderMonthly(data){
+  const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const by={};
+  data.forEach(r=>{const k=r.date.slice(0,7);const m=by[k]=by[k]||{orders:new Set(),items:0,Mammoth:0,Chalfant:0,goods:{}};m.orders.add(r.order);m.items+=r.qty;m[r.device]=(m[r.device]||0)+r.qty;m.goods[r.goods]=(m.goods[r.goods]||0)+r.qty;});
+  const keys=Object.keys(by).sort(),tb=document.getElementById('month-tbody');
+  if(!keys.length){tb.innerHTML='<tr><td colspan="7" style="color:#aaa;text-align:center;padding:20px;">No data in this range</td></tr>';return;}
+  const from=document.getElementById('df').value,to=document.getElementById('dt').value;
+  const lastDay=k=>{const [y,m]=k.split('-').map(Number);return k+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0');};
+  let tot={orders:new Set(),items:0,Mammoth:0,Chalfant:0};
+  const isPartial=k=>from>k+'-01'||to<lastDay(k)||k==='2026-02';
+  const rows=keys.map((k,i)=>{const m=by[k];m.orders.forEach(o=>tot.orders.add(o));tot.items+=m.items;tot.Mammoth+=m.Mammoth||0;tot.Chalfant+=m.Chalfant||0;
+    const partial=isPartial(k);
+    let chg='<span style="color:#ccc;">—</span>';
+    if(i>0&&keys[i-1]===prevMonth(k)&&!partial&&!isPartial(keys[i-1])){const p=by[keys[i-1]].items,d=m.items-p,pc=p?Math.round(d/p*100):0;chg=`<span class="${d>=0?'chg-up':'chg-down'}">${d>=0?'▲':'▼'} ${Math.abs(pc)}%</span>`;}
+    const top=Object.entries(m.goods).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([g,c])=>`${esc(g.replace('-Emergency Contraceptive',''))} (${c})`).join(', ');
+    const [y,mo]=k.split('-');
+    return `<tr><td>${MN[+mo-1]} ${y}${partial?' <span style="color:#999;font-size:11px;" title="Not a full month of data in this view">(partial)</span>':''}</td><td class="num">${m.orders.size}</td><td class="num">${m.items}</td><td class="num">${chg}</td><td class="num">${m.Mammoth||0}</td><td class="num">${m.Chalfant||0}</td><td class="top3">${top}</td></tr>`;});
+  rows.reverse();
+  tb.innerHTML=rows.join('')+`<tr class="total"><td>Total</td><td class="num">${tot.orders.size.toLocaleString()}</td><td class="num">${tot.items.toLocaleString()}</td><td></td><td class="num">${tot.Mammoth.toLocaleString()}</td><td class="num">${tot.Chalfant.toLocaleString()}</td><td></td></tr>`;
+}
+function prevMonth(k){let [y,m]=k.split('-').map(Number);m--;if(!m){m=12;y--;}return y+'-'+String(m).padStart(2,'0');}
 
 function renderTimeline(data){
   destroy('c-timeline');
@@ -485,7 +555,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOrder();});
 document.getElementById('req-sort').addEventListener('change',e=>{reqSortMode=e.target.value;renderReqTable();});
 
 function update(){
-  const data=getFiltered();updateLabel();renderMetrics(data);renderTimeline(data);renderItems(data);renderTimeOfDay();renderDevice(data);renderGender(data);renderAge(data);renderRace(data);
+  const data=getFiltered();updateLabel();renderMetrics(data);renderDataNote(data);renderMonthly(data);renderTimeline(data);renderItems(data);renderTimeOfDay();renderDevice(data);renderGender(data);renderAge(data);renderRace(data);
   if(document.querySelector('.tab-btn.active').dataset.tab==='requested') renderReqTable();
 }
 document.getElementById('df').addEventListener('change',update);
