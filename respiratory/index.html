@@ -820,9 +820,11 @@ function renderSeasons(){
   mk('cCovidHist',{type:'line',data:{labels:hist.map(r=>fmtD(r.week)),datasets:[lineDs('Covid-19 cases',hist.map(r=>r.cases),CFG.color.covid,{pointRadius:0,borderWidth:1.5,fill:true,backgroundColor:'rgba(123,79,160,.14)'})]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:24,maxRotation:0}},y:{beginAtZero:true,ticks:{precision:0}}}}});
 }
 
+// Mammoth Hospital rows from first to last week with data; weeks in between without data stay as visible gaps
+function thruLast(rows,has){ const i0=rows.findIndex(has); if(i0<0) return []; let i1=rows.length-1; while(i1>i0&&!has(rows[i1])) i1--; return rows.slice(i0,i1+1); }
 function fluSeason(){ const s=currentSeason(); return s<CFG.fluMinSeason?CFG.fluMinSeason:s; }
 function renderFlu(){
-  const s=fluSeason(); const fsel=document.getElementById('seasonSelFlu'); if(fsel) fsel.value=s; const rows=seasonRows(s).filter(r=>r.fluA!=null||r.fluB!=null||r.vaxY!=null); const lab=rows.map(r=>fmtD(r.week));
+  const s=fluSeason(); const fsel=document.getElementById('seasonSelFlu'); if(fsel) fsel.value=s; const rows=thruLast(seasonRows(s),r=>r.fluA!=null||r.fluB!=null||r.vaxY!=null||r.mhFluAdm!=null); const lab=rows.map(r=>fmtD(r.week));
   mk('cFluAB',{type:'bar',data:{labels:lab,datasets:[{label:'Flu A',data:rows.map(r=>r.fluA),backgroundColor:CFG.color.flu},{label:'Flu B',data:rows.map(r=>r.fluB),backgroundColor:CFG.color.fluB}]},options:{scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}});
   mk('cFluVax',{type:'bar',data:{labels:lab,datasets:[{label:"Vaccinated",data:rows.map(r=>r.vaxY),backgroundColor:CFG.color.local},{label:"Not vaccinated / unknown",data:rows.map(r=>r.vaxN),backgroundColor:'#C9D3DB'}]},options:{scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}});
   mk('cFluVaxRate',{type:'line',data:{labels:lab,datasets:[lineDs('% of flu cases vaccinated',rows.map(r=>{const t=(r.vaxY||0)+(r.vaxN||0); return t?(r.vaxY||0)/t:null;}),CFG.color.local)]},options:{plugins:{legend:{display:false}},scales:{y:Object.assign({},pctAxis,{max:1})}}});
@@ -832,7 +834,7 @@ function renderFlu(){
 }
 
 function renderMH(){
-  const s=currentSeason(); const rows=seasonRows(s).filter(r=>r.mhFluT!=null||r.mhCovT!=null||r.mhRsvT!=null); const lab=rows.map(r=>fmtD(r.week));
+  const s=currentSeason(); const rows=thruLast(seasonRows(s),r=>r.mhFluT!=null||r.mhCovT!=null||r.mhRsvT!=null||r.mhFluAdm!=null); const lab=rows.map(r=>fmtD(r.week));
   const g=(id,t,l,color)=>mk(id,{type:'bar',data:{labels:lab,datasets:[{label:'All patients',data:rows.map(r=>r[t]),backgroundColor:color+'66',borderColor:color,borderWidth:1},{label:'Mono residents',data:rows.map(r=>r[l]),backgroundColor:color}]},options:{scales:{y:{beginAtZero:true}}}});
   g('cMhFlu','mhFluT','mhFluL',CFG.color.flu); g('cMhCovid','mhCovT','mhCovL',CFG.color.covid); g('cMhRsv','mhRsvT','mhRsvL',CFG.color.rsv);
   [['cMhFlu','mhFluT','influenza cases'],['cMhCovid','mhCovT','Covid-19 admits'],['cMhRsv','mhRsvT','RSV cases']].forEach(([id,k,name])=>{ const c=charts[id]; if(!c) return; const tot=rows.reduce((a,r)=>a+(r[k]||0),0);
