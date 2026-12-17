@@ -239,7 +239,10 @@ footer{text-align:center;padding:20px;font-family:"JetBrains Mono",monospace;fon
         <div class="modal-chart-card"><div class="modal-chart-title">Age Group Breakdown</div><div style="height:220px;position:relative"><canvas id="modalAgeChart"></canvas></div></div>
         <div class="modal-chart-card"><div class="modal-chart-title">Race</div><div style="height:220px;position:relative"><canvas id="modalRaceChart"></canvas></div></div>
       </div>
-      <div style="margin-bottom:16px"><div class="modal-chart-title" style="font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">Sex Distribution</div><div class="modal-sex-bars" id="modalSexBars"></div></div><div style="margin-bottom:16px"><div class="modal-chart-title" style="font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">Ethnicity (Hispanic/Latino)</div><div class="modal-sex-bars" id="modalEthBars"></div></div>
+      <div class="modal-grid-2">
+        <div class="modal-chart-card"><div class="modal-chart-title">Sex</div><div style="height:220px;position:relative"><canvas id="modalSexChart"></canvas></div></div>
+        <div class="modal-chart-card"><div class="modal-chart-title">Ethnicity (Hispanic/Latino)</div><div style="height:220px;position:relative"><canvas id="modalEthChart"></canvas></div></div>
+      </div>
       <div style="margin-bottom:16px"><div class="modal-chart-title" style="font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px">Cases by ZIP Code</div><div class="modal-zip-grid" id="modalZipGrid"></div></div>
       <div class="modal-chart-card" style="margin-bottom:16px"><div class="modal-chart-title">Monthly Trend (2022–2026)</div><div style="height:180px;position:relative"><canvas id="modalTrendChart"></canvas></div></div>
       <div class="modal-trend-note" id="modalNote"></div>
@@ -575,7 +578,7 @@ function buildYoyChart(){
   yoyChart=new Chart(document.getElementById('yoyChart'),{type:'bar',data:{labels:topDis,datasets:[{label:`Period A (${aFrom}–${aTo})`,data:aVals,backgroundColor:'rgba(26,122,110,0.75)',borderRadius:4,borderSkipped:false},{label:`Period B (${bFrom}–${bTo})`,data:bVals,backgroundColor:'rgba(196,88,10,0.75)',borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:LEG,tooltip:{...TT_OPT,mode:'index',intersect:false}},scales:{x:SC.x,y:{...SC.y,beginAtZero:true}}}});
 }
 
-let modalAgeChart=null,modalRaceChart=null,modalTrendChart=null;
+let modalAgeChart=null,modalRaceChart=null,modalTrendChart=null,modalSexChart=null,modalEthChart=null;
 function openDrillDown(disName){
   const det=DISEASE_DETAILS[disName];if(!det)return;
   const total=TOP_DIS.find(d=>d.d===disName)?.n||0;const isResp=RESP_SET.has(disName);
@@ -602,11 +605,14 @@ function openDrillDown(disName){
   const raceLabels=Object.keys(det.race),raceVals=Object.values(det.race);
   if(modalRaceChart)modalRaceChart.destroy();
   modalRaceChart=new Chart(document.getElementById('modalRaceChart'),{type:'doughnut',data:{labels:raceLabels,datasets:[{data:raceVals,backgroundColor:PAL,borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{color:'#7a6e5f',font:{family:"'JetBrains Mono',monospace",size:10},boxWidth:7,boxHeight:7,padding:6}},tooltip:TT_OPT}}});
-  const sexTotal=det.sex.M+det.sex.F+(det.sex.U||0);
-  document.getElementById('modalSexBars').innerHTML=[{label:'Male',n:det.sex.M,color:'var(--blue)'},{label:'Female',n:det.sex.F,color:'var(--rose)'},{label:'Unknown',n:det.sex.U||0,color:'var(--muted2)'}].filter(s=>s.n>0).map(s=>{const pct=sexTotal>0?(s.n/sexTotal*100).toFixed(0):0;return`<div class="sex-bar-row"><span class="sex-bar-label">${s.label}</span><div class="sex-bar-track"><div class="sex-bar-fill" style="width:${pct}%;background:${s.color}"><span>${pct}%</span></div></div><span class="sex-bar-n">${s.n}</span></div>`;}).join('');
-  const ethRows=[{label:'Hispanic/Latino',n:det.eth.HL||0,color:'var(--teal)'},{label:'Not Hispanic/Latino',n:det.eth.NH||0,color:'var(--blue)'},{label:'Unknown',n:det.eth.Unk||0,color:'var(--muted2)'}];
-  const ethTotal=ethRows.reduce((a,r)=>a+r.n,0);
-  document.getElementById('modalEthBars').innerHTML=ethRows.filter(s=>s.n>0).map(s=>{const pct=ethTotal>0?(s.n/ethTotal*100).toFixed(0):0;return`<div class="sex-bar-row"><span class="sex-bar-label" style="min-width:150px">${s.label}</span><div class="sex-bar-track"><div class="sex-bar-fill" style="width:${pct}%;background:${s.color}"><span>${pct}%</span></div></div><span class="sex-bar-n">${s.n}</span></div>`;}).join('');
+  const pieTT={...TT_OPT,callbacks:{label:c=>{const t=c.dataset.data.reduce((a,b)=>a+b,0);return ` ${c.label}: ${c.raw} (${t?(c.raw/t*100).toFixed(0):0}%)`;}}};
+  const pieOpts={responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{color:'#7a6e5f',font:{family:"'JetBrains Mono',monospace",size:10},boxWidth:7,boxHeight:7,padding:6}},tooltip:pieTT}};
+  const sexRows=[['Male',det.sex.M||0,'#1e5fa8'],['Female',det.sex.F||0,'#b5284e'],['Unknown',det.sex.U||0,'#9e9282']].filter(r=>r[1]>0);
+  if(modalSexChart)modalSexChart.destroy();
+  modalSexChart=new Chart(document.getElementById('modalSexChart'),{type:'doughnut',data:{labels:sexRows.map(r=>r[0]),datasets:[{data:sexRows.map(r=>r[1]),backgroundColor:sexRows.map(r=>r[2]),borderWidth:0,hoverOffset:6}]},options:pieOpts});
+  const ethRows=[['Hispanic/Latino',det.eth.HL||0,'#1a7a6e'],['Not Hispanic/Latino',det.eth.NH||0,'#1e5fa8'],['Unknown',det.eth.Unk||0,'#9e9282']].filter(r=>r[1]>0);
+  if(modalEthChart)modalEthChart.destroy();
+  modalEthChart=new Chart(document.getElementById('modalEthChart'),{type:'doughnut',data:{labels:ethRows.map(r=>r[0]),datasets:[{data:ethRows.map(r=>r[1]),backgroundColor:ethRows.map(r=>r[2]),borderWidth:0,hoverOffset:6}]},options:pieOpts});
   const zipTotal=zipVals.reduce((a,b)=>a+b,0);
   document.getElementById('modalZipGrid').innerHTML=ZIPS.map((z,i)=>{const v=zipVals[i];if(!v)return'';const pct=zipTotal>0?(v/zipTotal*100).toFixed(0):0;return`<div class="modal-zip-card"><div class="mzc-zip">${z.zip}</div><div class="mzc-town">${z.town}</div><div class="mzc-count">${v}</div><div class="mzc-pct">${pct}% of ${disName} cases</div><div class="mzc-bar" style="width:${pct}%"></div></div>`;}).join('');
   // Time series labels 2022–2026
